@@ -49,6 +49,16 @@ Route::get('/dashboard', function () {
     ]);
 })->middleware('auth')->name('dashboard');
 
+Route::get('/maps', function () {
+    return Inertia::render('Maps', [
+        'initialLayers' => GisMapLayer::orderBy('id', 'asc')->get(),
+        'initialLocationTags' => GisLocationTag::with('barangay')->orderBy('id', 'asc')->get(),
+        'categories' => LibCategory::orderBy('name', 'asc')->get(),
+        'statuses' => LibStatus::orderBy('name', 'asc')->get(),
+        'barangays' => LibBarangay::orderBy('name', 'asc')->get(),
+    ]);
+})->middleware('auth')->name('maps');
+
 Route::middleware('auth')->group(function () {
     Route::prefix('gis-map-layers')->name('gis-map-layers.')->group(function () {
         Route::get('/', [GisMapLayerController::class, 'index'])->name('index');

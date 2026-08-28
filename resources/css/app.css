@@ -43,3 +43,43 @@ html.dark body {
     background: #090d16 !important;
     color: #f8fafc !important;
 }
+
+/* Fix Leaflet Map Tile Seams & Grid Lines (Horizontal & Vertical Lines) */
+.leaflet-container img.leaflet-tile {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    margin: -0.5px !important;
+    padding: 0 !important;
+    width: 257px !important;
+    height: 257px !important;
+    max-width: none !important;
+    max-height: none !important;
+}
+
+.leaflet-tile {
+    mix-blend-mode: normal !important;
+}
+
+/* Force Leaflet Tooltips and Popups to Display Always On Top (z-index 99999) */
+.leaflet-tooltip-pane,
+.leaflet-popup-pane {
+    z-index: 99999 !important;
+}
+
+.leaflet-tooltip {
+    z-index: 99999 !important;
+    pointer-events: none !important; /* Prevents popover blinking/flickering on hover & click */
+}
+
+.leaflet-popup {
+    z-index: 99999 !important;
+    pointer-events: auto !important;
+}
+
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-top:before,
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+    z-index: 99999 !important;
+}

@@ -16,6 +16,7 @@ import {
     Layers3,
     LayoutDashboard,
     LogOut,
+    Map,
     Menu,
     MessagesSquare,
     PackageCheck,
@@ -75,6 +76,7 @@ type PageProps = {
 
 const fallbackNavigation: NavigationItem[] = [
     { label: 'Dashboard', icon: LayoutDashboard, href: '/dashboard' },
+    { label: 'Project Maps', icon: Map, href: '/maps' },
     { label: 'Projects', icon: FolderKanban, href: '/projects' },
     { label: 'Engineering', icon: Wrench, children: [{ label: 'Plans', icon: Layers3 }, { label: 'Specs', icon: FileText }, { label: 'Approvals', icon: ClipboardCheck }] },
     { label: 'Documents', icon: FileText, href: '/documents', children: [{ label: 'Library', icon: FileText }, { label: 'Routing', icon: Inbox }, { label: 'Archive', icon: BookMarked }] },
