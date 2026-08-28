@@ -6,7 +6,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 
 createInertiaApp({
-    title: (title) => `${title} - Talacogon Engineering Department`,
+    title: (title) => `${title} - E-BUILD (Electronic Building Unified Information and Lifecycle Database)`,
 
     resolve: (name) =>
         resolvePageComponent(

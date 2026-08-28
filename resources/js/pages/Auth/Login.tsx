@@ -42,10 +42,15 @@ export default function Login() {
                                 className="h-10 w-10 object-contain"
                             />
                             <div>
-                                <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-cyan-200/80">
-                                    Municipality of Talacogon
+                                <p className="text-[10px] font-bold uppercase tracking-[0.26em] text-cyan-200/80">
+                                    Talacogon
                                 </p>
-                                <h1 className="text-[13px] font-semibold leading-tight">District Engineering Department</h1>
+                                <h1 className="text-[15px] font-black tracking-wide leading-tight text-white">
+                                    E-BUILD
+                                </h1>
+                                <p className="text-[10px] text-cyan-300 font-medium tracking-tight mt-0.5">
+                                    Electronic Building Unified Information &amp; Lifecycle Database
+                                </p>
                             </div>
                         </div>
 
@@ -62,11 +67,11 @@ export default function Login() {
                                 <div className="max-w-2xl">
                                     <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/10 px-3 py-1.5 text-xs font-medium text-cyan-100">
                                         <Wrench className="h-3.5 w-3.5" />
-                                        Engineering Department
+                                        Electronic Building Unified Information and Lifecycle Database
                                     </div>
 
-                                    <h2 className="max-w-xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-                                        Modern operations for public infrastructure and engineering delivery.
+                                    <h2 className="max-w-xl text-3xl font-extrabold tracking-tight text-balance sm:text-4xl text-cyan-100">
+                                        One Project. One Record. One Digital Journey.
                                     </h2>
 
                                     <p className="mt-4 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">
@@ -154,8 +159,8 @@ export default function Login() {
                                         <div className="flex items-start gap-2.5">
                                             <MapPin className="mt-0.5 h-4.5 w-4.5 text-slate-500" />
                                             <div>
-                                                <p className="text-xs font-medium text-slate-900">Municipality of Talacogon</p>
-                                                <p className="text-[11px] text-slate-600">District Engineering Department portal</p>
+                                                <p className="text-xs font-semibold text-slate-900">Talacogon</p>
+                                                <p className="text-[11px] text-slate-600">E-BUILD System Portal (Electronic Building Unified Information and Lifecycle Database)</p>
                                             </div>
                                         </div>
                                         <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
@@ -168,7 +173,7 @@ export default function Login() {
                                         disabled={processing}
                                         className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-4 text-sm font-semibold text-white shadow-lg shadow-slate-950/20 transition hover:bg-slate-800 focus:outline-none focus:ring-4 focus:ring-slate-300"
                                     >
-                                        {processing ? 'Signing in...' : 'Sign in to Engineering System'}
+                                        {processing ? 'Signing in...' : 'Sign in to E-BUILD System'}
                                         <ArrowRight className="h-3.5 w-3.5" />
                                     </button>
                                 </form>

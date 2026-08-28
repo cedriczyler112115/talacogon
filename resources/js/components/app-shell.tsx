@@ -171,10 +171,10 @@ export function AppShell({ children, title, breadcrumbs }: AppShellProps) {
         <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200">
             <div className="flex min-h-screen">
                 <aside
-                    className={`fixed inset-y-0 left-0 z-40 flex transform flex-col border-r border-forest-900/20 bg-gradient-to-b from-forest-900 via-forest-800 to-slate-950 text-slate-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-all duration-300 lg:static ${mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+                    className={`fixed inset-y-0 left-0 z-40 flex transform flex-col border-r border-forest-900/20 dark:border-slate-800 bg-gradient-to-b from-forest-900 via-forest-800 to-slate-950 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 text-slate-100 dark:text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-all duration-300 lg:sticky lg:top-0 lg:h-screen ${mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
                         } ${collapsed ? 'lg:w-[76px]' : 'lg:w-[240px]'}`}
                 >
-                    <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-white/5 px-3 py-3">
+                    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 dark:border-slate-800/80 bg-white/5 dark:bg-slate-900/60 px-3 py-3">
                         <div className="flex items-center gap-2.5">
                             <img
                                 src="/images/logo.png"
@@ -182,11 +182,18 @@ export function AppShell({ children, title, breadcrumbs }: AppShellProps) {
                                 className="h-10 w-10 object-contain"
                             />
                             {!collapsed && (
-                                <div>
-                                    <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-brand-100">
-                                        Municipality of Talacogon
+                                <div className="min-w-0">
+                                    <p className="text-[10px] font-bold uppercase tracking-[0.26em] text-brand-100 dark:text-slate-400">
+                                        Talacogon
                                     </p>
-                                    <h1 className="text-[13px] font-semibold leading-tight text-brand-50">Engineering Dept.</h1>
+                                    <div className="flex items-center gap-1.5 mt-0.5">
+                                        <h1 className="text-[15px] font-black tracking-wider leading-tight text-white dark:text-slate-100 drop-shadow-xs">
+                                            E-BUILD
+                                        </h1>
+                                        <span className="rounded bg-emerald-500/25 dark:bg-cyan-500/20 px-1.5 py-0.5 text-[9px] font-bold tracking-widest text-emerald-200 dark:text-cyan-300 border border-emerald-400/30 dark:border-cyan-500/30 uppercase shadow-xs">
+                                            System
+                                        </span>
+                                    </div>
                                 </div>
                             )}
                         </div>
@@ -194,7 +201,7 @@ export function AppShell({ children, title, breadcrumbs }: AppShellProps) {
                         <button
                             type="button"
                             onClick={() => setCollapsed((value) => !value)}
-                            className="hidden rounded-xl border border-white/10 p-1.5 text-slate-200 hover:bg-white/10 lg:inline-flex"
+                            className="hidden rounded-xl border border-white/10 dark:border-slate-700 p-1.5 text-slate-200 dark:text-slate-300 hover:bg-white/10 dark:hover:bg-slate-800 lg:inline-flex"
                             aria-label="Collapse sidebar"
                         >
                             <Menu className="h-4 w-4" />
@@ -206,6 +213,21 @@ export function AppShell({ children, title, breadcrumbs }: AppShellProps) {
                             <SidebarNavItem key={item.label} item={item} collapsed={collapsed} currentUrl={currentUrl} level={0} />
                         ))}
                     </nav>
+
+                    {!collapsed ? (
+                        <div className="shrink-0 sticky bottom-0 z-20 border-t border-white/10 dark:border-slate-800/80 bg-slate-950/90 dark:bg-slate-950/95 backdrop-blur px-3 py-2.5">
+                            <p className="text-[10px] font-bold text-slate-100 dark:text-slate-300 leading-snug uppercase tracking-wider" title="Electronic Building Unified Information and Lifecycle Database">
+                                Electronic Building Unified Information &amp; Lifecycle Database
+                            </p>
+                            <p className="mt-1 text-[9.5px] font-semibold text-emerald-300 dark:text-cyan-400 leading-tight italic" title="One Project. One Record. One Digital Journey.">
+                                One Project. One Record. One Digital Journey.
+                            </p>
+                        </div>
+                    ) : (
+                        <div className="shrink-0 sticky bottom-0 z-20 border-t border-white/10 dark:border-slate-800/80 bg-slate-950/90 dark:bg-slate-950/95 backdrop-blur py-2.5 text-center" title="E-BUILD • Electronic Building Unified Information &amp; Lifecycle Database • One Project. One Record. One Digital Journey.">
+                            <span className="text-[9px] font-black text-emerald-300 dark:text-cyan-400 uppercase tracking-tighter">E-BUILD</span>
+                        </div>
+                    )}
                 </aside>
 
                 <div className="flex min-w-0 flex-1 flex-col">
@@ -347,9 +369,11 @@ function SidebarNavItem({
     }, [hasActiveChild]);
 
     const paddingLeft = collapsed ? 'px-3' : level === 0 ? 'px-3' : level === 1 ? 'pl-3 pr-3' : 'pl-3 pr-3';
-    const rowClassName = `flex w-full items-center gap-2.5 rounded-2xl py-2 text-left text-sm font-medium transition ${paddingLeft} ${isCurrentRoute || hasActiveChild ? 'bg-brand-300/15 text-brand-50 ring-1 ring-brand-200/20' : 'text-slate-300 hover:bg-white/5 hover:text-white'
+    const rowClassName = `flex w-full items-center gap-2.5 rounded-2xl py-2 text-left text-sm font-medium transition ${paddingLeft} ${isCurrentRoute || hasActiveChild
+        ? 'bg-brand-300/15 text-brand-50 ring-1 ring-brand-200/20 dark:bg-slate-800/90 dark:text-cyan-300 dark:ring-slate-700'
+        : 'text-slate-300 dark:text-slate-400 hover:bg-white/5 dark:hover:bg-slate-800/60 hover:text-white dark:hover:text-slate-100'
         }`;
-    const badgeClassName = item.badgeClass ?? 'bg-brand-100 text-brand-800';
+    const badgeClassName = item.badgeClass ?? 'bg-brand-100 dark:bg-cyan-900/60 text-brand-800 dark:text-cyan-200';
 
     return (
         <div className="group">
@@ -385,7 +409,7 @@ function SidebarNavItem({
             )}
 
             {!collapsed && hasChildren && open && (
-                <div className="ml-6 mt-1 space-y-1 border-l border-white/10 pl-2.5">
+                <div className="ml-6 mt-1 space-y-1 border-l border-white/10 dark:border-slate-800 pl-2.5">
                     {item.children?.map((child) => (
                         <SidebarNavItem key={child.label} item={child} collapsed={collapsed} currentUrl={currentUrl} level={level + 1} />
                     ))}
@@ -415,8 +439,8 @@ function AppShellSidebarClose({
     onClose: () => void;
 }) {
     return (
-        <div className="flex h-full flex-col bg-gradient-to-b from-forest-900 via-forest-800 to-slate-950 text-slate-100">
-            <div className="flex items-center justify-between border-b border-white/10 bg-white/5 px-3 py-3">
+        <div className="flex h-full flex-col bg-gradient-to-b from-forest-900 via-forest-800 to-slate-950 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 text-slate-100 dark:text-slate-200">
+            <div className="flex items-center justify-between border-b border-white/10 dark:border-slate-800/80 bg-white/5 dark:bg-slate-900/60 px-3 py-3">
                 <div className="flex items-center gap-2.5">
                     <img
                         src="/images/logo.png"
@@ -424,16 +448,23 @@ function AppShellSidebarClose({
                         className="h-10 w-10 object-contain"
                     />
                     <div>
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-brand-100">
-                            Municipality of Talacogon
+                        <p className="text-[10px] font-bold uppercase tracking-[0.26em] text-brand-100 dark:text-slate-400">
+                            Talacogon
                         </p>
-                        <h1 className="text-[13px] font-semibold leading-tight text-brand-50">Engineering Dept.</h1>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                            <h1 className="text-[15px] font-black tracking-wider leading-tight text-white dark:text-slate-100 drop-shadow-xs">
+                                E-BUILD
+                            </h1>
+                            <span className="rounded bg-emerald-500/25 dark:bg-cyan-500/20 px-1.5 py-0.5 text-[9px] font-bold tracking-widest text-emerald-200 dark:text-cyan-300 border border-emerald-400/30 dark:border-cyan-500/30 uppercase shadow-xs">
+                                System
+                            </span>
+                        </div>
                     </div>
                 </div>
                 <button
                     type="button"
                     onClick={onClose}
-                    className="rounded-xl border border-white/10 px-2.5 py-1.5 text-sm hover:bg-white/10"
+                    className="rounded-xl border border-white/10 dark:border-slate-700 px-2.5 py-1.5 text-sm text-slate-200 dark:text-slate-300 hover:bg-white/10 dark:hover:bg-slate-800"
                 >
                     Close
                 </button>
@@ -443,6 +474,15 @@ function AppShellSidebarClose({
                     <SidebarNavItem key={item.label} item={item} collapsed={false} currentUrl={currentUrl} level={0} />
                 ))}
             </nav>
+
+            <div className="shrink-0 sticky bottom-0 z-20 border-t border-white/10 dark:border-slate-800/80 bg-slate-950/90 dark:bg-slate-950/95 backdrop-blur px-3 py-2.5">
+                <p className="text-[10px] font-bold text-slate-100 dark:text-slate-300 leading-snug uppercase tracking-wider" title="Electronic Building Unified Information and Lifecycle Database">
+                    Electronic Building Unified Information &amp; Lifecycle Database
+                </p>
+                <p className="mt-1 text-[9.5px] font-semibold text-emerald-300 dark:text-cyan-400 leading-tight italic" title="One Project. One Record. One Digital Journey.">
+                    One Project. One Record. One Digital Journey.
+                </p>
+            </div>
         </div>
     );
 }
