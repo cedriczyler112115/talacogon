@@ -1,0 +1,36 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+    --color-brand-50: #fffbe6;
+    --color-brand-100: #fff2b8;
+    --color-brand-200: #ffe36b;
+    --color-brand-300: #ffd52e;
+    --color-brand-400: #f0c400;
+    --color-brand-500: #d4aa00;
+    --color-brand-600: #a67c00;
+    --color-brand-700: #705200;
+    --color-brand-800: #3f2e00;
+    --color-brand-900: #1f1600;
+    --color-forest-50: #eef8e8;
+    --color-forest-100: #d6efc8;
+    --color-forest-200: #b3df98;
+    --color-forest-300: #8bc95f;
+    --color-forest-400: #6daa3a;
+    --color-forest-500: #4f8428;
+    --color-forest-600: #3d651f;
+    --color-forest-700: #2d4b18;
+    --color-forest-800: #203510;
+    --color-forest-900: #13210a;
+    --color-stone-950: #090807;
+}
+
+body {
+    background:
+        radial-gradient(circle at top, rgba(212, 170, 0, 0.08), transparent 30%),
+        linear-gradient(180deg, #faf7ee 0%, #f5f1e6 100%);
+}
