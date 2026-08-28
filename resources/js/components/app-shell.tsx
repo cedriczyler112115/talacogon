@@ -22,7 +22,8 @@ import {
     Ruler,
     Settings2,
     ShieldCheck,
-    SunMoon,
+    Sun,
+    Moon,
     UserRoundCog,
     Users,
     Boxes,
@@ -136,6 +137,27 @@ export function AppShell({ children, title, breadcrumbs }: AppShellProps) {
     const [collapsed, setCollapsed] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
     const [userMenuOpen, setUserMenuOpen] = useState(false);
+    const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+        if (typeof window !== 'undefined') {
+            return localStorage.getItem('theme') === 'dark' || document.documentElement.classList.contains('dark');
+        }
+        return false;
+    });
+
+    useEffect(() => {
+        if (isDarkMode) {
+            document.documentElement.classList.add('dark');
+            localStorage.setItem('theme', 'dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+            localStorage.setItem('theme', 'light');
+        }
+    }, [isDarkMode]);
+
+    const toggleTheme = () => {
+        setIsDarkMode((prev) => !prev);
+    };
+
     const breadcrumbText = useMemo(() => breadcrumbs.join(' / '), [breadcrumbs]);
     const logoutForm = useForm({});
 
@@ -144,19 +166,18 @@ export function AppShell({ children, title, breadcrumbs }: AppShellProps) {
     };
 
     return (
-        <div className="min-h-screen bg-slate-100 text-slate-900">
+        <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200">
             <div className="flex min-h-screen">
                 <aside
-                    className={`fixed inset-y-0 left-0 z-40 flex transform flex-col border-r border-forest-900/20 bg-gradient-to-b from-forest-900 via-forest-800 to-slate-950 text-slate-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-all duration-300 lg:static ${
-                        mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-                    } ${collapsed ? 'lg:w-[76px]' : 'lg:w-[240px]'}`}
+                    className={`fixed inset-y-0 left-0 z-40 flex transform flex-col border-r border-forest-900/20 bg-gradient-to-b from-forest-900 via-forest-800 to-slate-950 text-slate-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-all duration-300 lg:static ${mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+                        } ${collapsed ? 'lg:w-[76px]' : 'lg:w-[240px]'}`}
                 >
                     <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-white/5 px-3 py-3">
                         <div className="flex items-center gap-2.5">
                             <img
                                 src="/images/logo.png"
                                 alt="Municipality of Talacogon seal"
-                                className="h-10 w-10 rounded-2xl border border-white/10 bg-white object-cover"
+                                className="h-10 w-10 object-contain"
                             />
                             {!collapsed && (
                                 <div>
@@ -186,89 +207,102 @@ export function AppShell({ children, title, breadcrumbs }: AppShellProps) {
                 </aside>
 
                 <div className="flex min-w-0 flex-1 flex-col">
-                    <header className="sticky top-0 z-30 border-b border-brand-100 bg-brand-50/90 backdrop-blur">
+                    <header className="sticky top-0 z-30 border-b border-brand-100 dark:border-slate-800 bg-brand-50/90 dark:bg-slate-900/90 backdrop-blur transition-colors">
                         <div className="flex items-center gap-2.5 px-3 py-2.5 lg:px-4">
                             <button
                                 type="button"
                                 onClick={() => setMobileOpen(true)}
-                                className="inline-flex rounded-xl border border-brand-200 p-2 text-brand-800 hover:bg-brand-50 lg:hidden"
+                                className="inline-flex rounded-xl border border-brand-200 dark:border-slate-700 p-2 text-brand-800 dark:text-slate-200 hover:bg-brand-50 dark:hover:bg-slate-800 lg:hidden"
                                 aria-label="Open sidebar"
                             >
                                 <Menu className="h-4 w-4" />
                             </button>
 
                             <div className="min-w-0 flex-1">
-                                <p className="truncate text-[10px] font-medium uppercase tracking-[0.24em] text-forest-700">
+                                <p className="truncate text-[10px] font-medium uppercase tracking-[0.24em] text-forest-700 dark:text-brand-300">
                                     {breadcrumbText}
                                 </p>
-                                <h2 className="truncate text-base font-semibold text-slate-950">{title}</h2>
+                                <h2 className="truncate text-base font-semibold text-slate-950 dark:text-slate-50">{title}</h2>
                             </div>
 
-                            <div className="hidden min-w-[210px] items-center gap-2 rounded-2xl border border-forest-200 bg-forest-50 px-3 py-1.5 lg:flex">
-                                <Search className="h-3.5 w-3.5 text-forest-700" />
-                                <span className="text-xs text-slate-500">Global search</span>
+                            <div className="hidden min-w-[210px] items-center gap-2 rounded-2xl border border-forest-200 dark:border-slate-700 bg-forest-50 dark:bg-slate-800 px-3 py-1.5 lg:flex">
+                                <Search className="h-3.5 w-3.5 text-forest-700 dark:text-slate-300" />
+                                <span className="text-xs text-slate-500 dark:text-slate-400">Global search</span>
                             </div>
 
-                            <button
-                                type="button"
-                                className="hidden rounded-2xl bg-forest-700 px-3.5 py-1.5 text-sm font-semibold text-brand-50 hover:bg-forest-600 lg:inline-flex"
-                            >
-                                Quick create
-                            </button>
-
-                            <button type="button" className="rounded-xl border border-brand-200 p-1.5 text-forest-700">
+                            <button type="button" className="rounded-xl border border-brand-200 dark:border-slate-700 p-1.5 text-forest-700 dark:text-slate-300 hover:bg-brand-100 dark:hover:bg-slate-800 transition-colors">
                                 <Bell className="h-3.5 w-3.5" />
                             </button>
-                            <button type="button" className="rounded-xl border border-brand-200 p-1.5 text-forest-700">
+                            <button type="button" className="rounded-xl border border-brand-200 dark:border-slate-700 p-1.5 text-forest-700 dark:text-slate-300 hover:bg-brand-100 dark:hover:bg-slate-800 transition-colors">
                                 <MessagesSquare className="h-3.5 w-3.5" />
                             </button>
-                            <button type="button" className="rounded-xl border border-brand-200 p-1.5 text-forest-700">
+                            <button type="button" className="rounded-xl border border-brand-200 dark:border-slate-700 p-1.5 text-forest-700 dark:text-slate-300 hover:bg-brand-100 dark:hover:bg-slate-800 transition-colors">
                                 <HelpCircle className="h-3.5 w-3.5" />
                             </button>
-                            <button type="button" className="rounded-xl border border-brand-200 p-1.5 text-forest-700">
-                                <SunMoon className="h-3.5 w-3.5" />
-                            </button>
 
-                            <div className="relative">
+                            {/* User Profile Menu & Theme Toggle Button Beside Logged In Name */}
+                            <div className="flex items-center gap-2">
+                                <div className="relative">
+                                    <button
+                                        type="button"
+                                        onClick={() => setUserMenuOpen((value) => !value)}
+                                        className="inline-flex items-center gap-2 rounded-2xl border border-brand-200 bg-white dark:bg-slate-900 dark:border-slate-700 dark:text-slate-100 px-2.5 py-1.5 text-sm font-medium text-slate-800 shadow-xs hover:bg-brand-50 dark:hover:bg-slate-800 transition-colors"
+                                    >
+                                        <span className="inline-flex h-6.5 w-6.5 items-center justify-center rounded-full bg-forest-800 text-[11px] text-brand-50">
+                                            {(user?.name ?? 'AD').slice(0, 2).toUpperCase()}
+                                        </span>
+                                        <span className="hidden sm:inline">{user?.name ?? 'Admin'}</span>
+                                        <ChevronDown className="h-3.5 w-3.5" />
+                                    </button>
+
+                                    {userMenuOpen && (
+                                        <div className="absolute right-0 mt-2 w-64 overflow-hidden rounded-2xl border border-brand-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 shadow-xl z-50">
+                                            <div className="rounded-xl bg-brand-50 dark:bg-slate-800 px-3 py-3">
+                                                <p className="text-sm font-semibold text-slate-950 dark:text-slate-100">{user?.name ?? 'Admin'}</p>
+                                                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{user?.email ?? ''}</p>
+                                            </div>
+
+                                            <div className="mt-2 space-y-1">
+                                                <Link
+                                                    href="/profile"
+                                                    className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-slate-800"
+                                                    onClick={() => setUserMenuOpen(false)}
+                                                >
+                                                    <UserRoundCog className="h-4 w-4 text-forest-700" />
+                                                    Profile settings
+                                                </Link>
+                                                <button
+                                                    type="button"
+                                                    onClick={logout}
+                                                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-slate-800"
+                                                >
+                                                    <LogOut className="h-4 w-4 text-forest-700" />
+                                                    Logout
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Theme Toggle Button Beside Logged In Name */}
                                 <button
                                     type="button"
-                                    onClick={() => setUserMenuOpen((value) => !value)}
-                                    className="inline-flex items-center gap-2 rounded-2xl border border-brand-200 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-800 shadow-sm hover:bg-brand-50"
+                                    onClick={toggleTheme}
+                                    className="inline-flex items-center gap-1.5 rounded-2xl border border-brand-200 bg-white dark:bg-slate-900 dark:border-slate-700 px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-100 shadow-2xs hover:bg-brand-50 dark:hover:bg-slate-800 transition-colors"
+                                    title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
                                 >
-                                    <span className="inline-flex h-6.5 w-6.5 items-center justify-center rounded-full bg-forest-800 text-[11px] text-brand-50">
-                                        {(user?.name ?? 'AD').slice(0, 2).toUpperCase()}
-                                    </span>
-                                    <span className="hidden sm:inline">{user?.name ?? 'Admin'}</span>
-                                    <ChevronDown className="h-3.5 w-3.5" />
+                                    {isDarkMode ? (
+                                        <>
+                                            <Sun className="h-4 w-4 text-amber-400" />
+                                            <span className="hidden sm:inline">Light Mode</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Moon className="h-4 w-4 text-slate-700 dark:text-slate-300" />
+                                            <span className="hidden sm:inline">Dark Mode</span>
+                                        </>
+                                    )}
                                 </button>
-
-                                {userMenuOpen && (
-                                    <div className="absolute right-0 mt-2 w-64 overflow-hidden rounded-2xl border border-brand-100 bg-white p-2 shadow-xl">
-                                        <div className="rounded-xl bg-brand-50 px-3 py-3">
-                                            <p className="text-sm font-semibold text-slate-950">{user?.name ?? 'Admin'}</p>
-                                            <p className="mt-0.5 text-xs text-slate-500">{user?.email ?? ''}</p>
-                                        </div>
-
-                                        <div className="mt-2 space-y-1">
-                                            <Link
-                                                href="/profile"
-                                                className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-brand-50"
-                                                onClick={() => setUserMenuOpen(false)}
-                                            >
-                                                <UserRoundCog className="h-4 w-4 text-forest-700" />
-                                                Profile settings
-                                            </Link>
-                                            <button
-                                                type="button"
-                                                onClick={logout}
-                                                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-brand-50"
-                                            >
-                                                <LogOut className="h-4 w-4 text-forest-700" />
-                                                Logout
-                                            </button>
-                                        </div>
-                                    </div>
-                                )}
                             </div>
                         </div>
                     </header>
@@ -311,9 +345,8 @@ function SidebarNavItem({
     }, [hasActiveChild]);
 
     const paddingLeft = collapsed ? 'px-3' : level === 0 ? 'px-3' : level === 1 ? 'pl-3 pr-3' : 'pl-3 pr-3';
-    const rowClassName = `flex w-full items-center gap-2.5 rounded-2xl py-2 text-left text-sm font-medium transition ${paddingLeft} ${
-        isCurrentRoute || hasActiveChild ? 'bg-brand-300/15 text-brand-50 ring-1 ring-brand-200/20' : 'text-slate-300 hover:bg-white/5 hover:text-white'
-    }`;
+    const rowClassName = `flex w-full items-center gap-2.5 rounded-2xl py-2 text-left text-sm font-medium transition ${paddingLeft} ${isCurrentRoute || hasActiveChild ? 'bg-brand-300/15 text-brand-50 ring-1 ring-brand-200/20' : 'text-slate-300 hover:bg-white/5 hover:text-white'
+        }`;
     const badgeClassName = item.badgeClass ?? 'bg-brand-100 text-brand-800';
 
     return (
@@ -386,7 +419,7 @@ function AppShellSidebarClose({
                     <img
                         src="/images/logo.png"
                         alt="Municipality of Talacogon seal"
-                        className="h-10 w-10 rounded-2xl border border-white/10 bg-white object-cover"
+                        className="h-10 w-10 object-contain"
                     />
                     <div>
                         <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-brand-100">

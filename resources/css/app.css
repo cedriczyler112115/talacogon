@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
@@ -33,4 +35,11 @@ body {
     background:
         radial-gradient(circle at top, rgba(212, 170, 0, 0.08), transparent 30%),
         linear-gradient(180deg, #faf7ee 0%, #f5f1e6 100%);
+    color: #0f172a;
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+html.dark body {
+    background: #090d16 !important;
+    color: #f8fafc !important;
 }

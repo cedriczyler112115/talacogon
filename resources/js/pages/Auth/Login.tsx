@@ -39,7 +39,7 @@ export default function Login() {
                             <img
                                 src="/images/logo.png"
                                 alt="Municipality of Talacogon seal"
-                                className="h-10 w-10 rounded-2xl border border-white/10 bg-white object-cover shadow-lg shadow-cyan-500/20"
+                                className="h-10 w-10 object-contain"
                             />
                             <div>
                                 <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-cyan-200/80">
