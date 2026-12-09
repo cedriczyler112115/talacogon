@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SidebarMenuItem extends Model
@@ -46,5 +47,18 @@ class SidebarMenuItem extends Model
             ->where('is_active', true)
             ->orderBy('sort_order')
             ->with('activeChildrenRecursive');
+    }
+
+    /**
+     * User levels permitted to access this sidebar menu item.
+     */
+    public function userLevels(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            LibUserLevel::class,
+            'lib_user_level_sidebar_menu_item',
+            'sidebar_menu_item_id',
+            'lib_user_level_id',
+        )->withTimestamps();
     }
 }

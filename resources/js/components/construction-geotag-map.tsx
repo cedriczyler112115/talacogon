@@ -22,6 +22,20 @@ export type BarangayGeoOption = {
     color?: string | null;
 };
 
+export type GeotagApplicationDetails = {
+    applicationNumber?: string | null;
+    applicantName?: string | null;
+    projectTitle?: string | null;
+    permitType?: string | null;
+    scopeOfWork?: string | null;
+    occupancyType?: string | null;
+    status?: string | null;
+    lotNo?: string | null;
+    blkNo?: string | null;
+    tctNo?: string | null;
+    taxDecNo?: string | null;
+};
+
 type BaseLayerMode = 'satellite' | 'streets' | 'terrain';
 
 const TALACOGON_CENTER: [number, number] = [8.4069, 125.7951];
@@ -116,6 +130,7 @@ export function ConstructionGeotagMap({
     longitude,
     selectedBarangay,
     siteSummary,
+    applicationDetails,
     readOnly = false,
     heightClass = 'h-72 sm:h-80',
     onCoordinatesChange,
@@ -124,6 +139,7 @@ export function ConstructionGeotagMap({
     longitude: number | null;
     selectedBarangay?: BarangayGeoOption | null;
     siteSummary?: string;
+    applicationDetails?: GeotagApplicationDetails;
     readOnly?: boolean;
     heightClass?: string;
     onCoordinatesChange?: (lat: number | null, lng: number | null) => void;
@@ -391,13 +407,104 @@ export function ConstructionGeotagMap({
                                 : undefined
                         }
                     >
-                        <Popup>
-                            <div className="space-y-1 text-xs">
-                                <p className="font-semibold text-slate-900">Construction Site Pin</p>
-                                {siteSummary && <p className="text-slate-600">{siteSummary}</p>}
-                                <p className="font-mono text-[11px] text-slate-700">
-                                    {formatCoord(latitude!)}, {formatCoord(longitude!)}
-                                </p>
+                        <Popup maxWidth={340} minWidth={250}>
+                            <div className="space-y-2 text-xs text-slate-700">
+                                <div className="border-b border-slate-200 pb-1.5">
+                                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                        <span className="font-mono text-[11px] font-bold text-forest-800">
+                                            {applicationDetails?.applicationNumber || 'Construction Site Pin'}
+                                        </span>
+                                        {applicationDetails?.status && (
+                                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                                                {applicationDetails.status}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <p className="mt-1 text-xs font-semibold text-slate-900">
+                                        {applicationDetails?.projectTitle || applicationDetails?.permitType || 'Permit Application'}
+                                    </p>
+                                </div>
+
+                                {applicationDetails && (
+                                    <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
+                                        {applicationDetails.applicantName && (
+                                            <div className="col-span-2">
+                                                <span className="block text-[9px] font-semibold uppercase tracking-wider text-slate-400">
+                                                    Owner / Applicant
+                                                </span>
+                                                <span className="font-medium text-slate-900">{applicationDetails.applicantName}</span>
+                                            </div>
+                                        )}
+                                        <div>
+                                            <span className="block text-[9px] font-semibold uppercase tracking-wider text-slate-400">
+                                                Permit Type
+                                            </span>
+                                            <span className="font-medium text-slate-800">
+                                                {applicationDetails.permitType || '—'}
+                                            </span>
+                                        </div>
+                                        <div>
+                                            <span className="block text-[9px] font-semibold uppercase tracking-wider text-slate-400">
+                                                Scope of Work
+                                            </span>
+                                            <span className="font-medium text-slate-800">
+                                                {applicationDetails.scopeOfWork || '—'}
+                                            </span>
+                                        </div>
+                                        <div>
+                                            <span className="block text-[9px] font-semibold uppercase tracking-wider text-slate-400">
+                                                Occupancy Type
+                                            </span>
+                                            <span className="font-medium text-slate-800">
+                                                {applicationDetails.occupancyType || '—'}
+                                            </span>
+                                        </div>
+                                        <div>
+                                            <span className="block text-[9px] font-semibold uppercase tracking-wider text-slate-400">
+                                                Lot / Blk No.
+                                            </span>
+                                            <span className="font-medium text-slate-800">
+                                                {[
+                                                    applicationDetails.lotNo ? `Lot ${applicationDetails.lotNo}` : null,
+                                                    applicationDetails.blkNo ? `Blk ${applicationDetails.blkNo}` : null,
+                                                ]
+                                                    .filter(Boolean)
+                                                    .join(', ') || '—'}
+                                            </span>
+                                        </div>
+                                        {(applicationDetails.tctNo || applicationDetails.taxDecNo) && (
+                                            <>
+                                                <div>
+                                                    <span className="block text-[9px] font-semibold uppercase tracking-wider text-slate-400">
+                                                        TCT No.
+                                                    </span>
+                                                    <span className="font-medium text-slate-800">
+                                                        {applicationDetails.tctNo || '—'}
+                                                    </span>
+                                                </div>
+                                                <div>
+                                                    <span className="block text-[9px] font-semibold uppercase tracking-wider text-slate-400">
+                                                        Tax Dec No.
+                                                    </span>
+                                                    <span className="font-medium text-slate-800">
+                                                        {applicationDetails.taxDecNo || '—'}
+                                                    </span>
+                                                </div>
+                                            </>
+                                        )}
+                                    </div>
+                                )}
+
+                                <div className="border-t border-slate-200 pt-1.5 text-[11px]">
+                                    {siteSummary && (
+                                        <p className="text-slate-600">
+                                            <span className="font-semibold text-slate-700">Address:</span> {siteSummary}
+                                        </p>
+                                    )}
+                                    <p className="mt-0.5 font-mono text-[11px] text-slate-700">
+                                        {formatCoord(latitude!)}, {formatCoord(longitude!)}
+                                    </p>
+                                </div>
                             </div>
                         </Popup>
                     </Marker>

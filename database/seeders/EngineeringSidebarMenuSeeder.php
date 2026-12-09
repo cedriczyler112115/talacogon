@@ -55,6 +55,7 @@ class EngineeringSidebarMenuSeeder extends Seeder
         $this->normalizeChild($settings, 'Profile', 'settings.profile', '/profile', 'UserRoundCog', 10);
         $this->normalizeChild($settings, 'Security', 'settings.security', '/settings/security', 'ShieldCheck', 20);
         $this->normalizeChild($settings, 'Sidebar Menu', 'settings.sidebar-menu', '/settings/sidebar-menu', 'FolderTree', 30);
+        $this->normalizeChild($settings, 'Access Level', 'settings.access-level', '/settings/access-level', 'KeyRound', 40);
 
         $myAccount = SidebarMenuItem::query()->firstOrCreate(
             ['parent_id' => null, 'label' => 'My Account'],

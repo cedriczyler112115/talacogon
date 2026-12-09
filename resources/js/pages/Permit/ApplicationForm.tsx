@@ -58,6 +58,8 @@ type Props = {
     client: PermitClientRecord;
     application: PermitApplicationRow | null;
     currentStepInfo?: StepStatusInfo;
+    trackMode?: boolean;
+    canEdit?: boolean;
     barangays: BarangayGeoOption[];
     permitTypes: PermitTypeOption[];
     scopeOfWorks: LookupOption[];
@@ -85,6 +87,8 @@ export default function ApplicationForm({
     client,
     application,
     currentStepInfo,
+    trackMode = false,
+    canEdit = true,
     barangays,
     permitTypes,
     scopeOfWorks,
@@ -92,7 +96,13 @@ export default function ApplicationForm({
     permitStatuses,
 }: Props) {
     const isEditing = application !== null;
-    const { errors: serverErrors } = usePage<{ errors: Record<string, string> }>().props;
+    const isReadOnlyView = Boolean(trackMode && !canEdit);
+    const backHref = trackMode ? '/permit/track' : '/permit/filing';
+    const activeInputClass = isReadOnlyView ? readOnlyInputClass : inputClass;
+    const { errors: serverErrors, flash } = usePage<{
+        errors: Record<string, string>;
+        flash?: { success?: string | null; error?: string | null };
+    }>().props;
 
     const [activeStepIndex, setActiveStepIndex] = useState(currentStepInfo?.index ?? 0);
     const [expandedStepIndex, setExpandedStepIndex] = useState<number | null>(currentStepInfo?.index ?? 0);
@@ -372,6 +382,10 @@ export default function ApplicationForm({
     const handleSubmit: FormEventHandler = (event) => {
         event.preventDefault();
 
+        if (isReadOnlyView) {
+            return;
+        }
+
         const baseErrors = validateBaseFields();
         if (Object.keys(baseErrors).length > 0) {
             setStepOneCollapsed(false);
@@ -389,12 +403,6 @@ export default function ApplicationForm({
                     return;
                 }
             }
-        } else if (totalSteps > 0) {
-            const validationErrors = validateStepAt(clampedActiveStepIndex);
-            if (Object.keys(validationErrors).length > 0) {
-                setStepErrors(validationErrors);
-                return;
-            }
         }
 
         const payload = new FormData();
@@ -407,36 +415,41 @@ export default function ApplicationForm({
             payload.append(key, value ?? '');
         });
 
-        dynamicSteps.forEach((step) => {
-            step.fields.forEach((field) => {
-                const key = field.field_key;
+        if (isEditing) {
+            dynamicSteps.forEach((step) => {
+                step.fields.forEach((field) => {
+                    const key = field.field_key;
 
-                if (field.field_type === 'file') {
-                    const file = wizardFiles[key];
-                    if (file instanceof File) {
-                        payload.append(`wizard_files[${key}]`, file);
+                    if (field.field_type === 'file') {
+                        const file = wizardFiles[key];
+                        if (file instanceof File) {
+                            payload.append(`wizard_files[${key}]`, file);
+                        }
+                        if (wizardRemovedFiles[key]) {
+                            payload.append(`wizard_removed_files[${key}]`, '1');
+                        }
+                        return;
                     }
-                    if (wizardRemovedFiles[key]) {
-                        payload.append(`wizard_removed_files[${key}]`, '1');
+
+                    if (field.field_type === 'checkbox') {
+                        payload.append(`wizard_data[${key}]`, wizardData[key] ? '1' : '0');
+                        return;
                     }
-                    return;
-                }
 
-                if (field.field_type === 'checkbox') {
-                    payload.append(`wizard_data[${key}]`, wizardData[key] ? '1' : '0');
-                    return;
-                }
-
-                const rawValue = wizardData[key];
-                if (rawValue !== undefined && rawValue !== null) {
-                    payload.append(`wizard_data[${key}]`, String(rawValue));
-                }
+                    const rawValue = wizardData[key];
+                    if (rawValue !== undefined && rawValue !== null) {
+                        payload.append(`wizard_data[${key}]`, String(rawValue));
+                    }
+                });
             });
-        });
+        }
 
-        const url = isEditing && application
-            ? `/permit/filing/applications/${application.id}`
-            : `/permit/filing/apply/${client.id}`;
+        const url =
+            isEditing && application
+                ? trackMode
+                    ? `/permit/track/${application.id}`
+                    : `/permit/filing/applications/${application.id}`
+                : `/permit/filing/apply/${client.id}`;
 
         router.post(url, payload, {
             forceFormData: true,
@@ -458,7 +471,13 @@ export default function ApplicationForm({
         .filter(Boolean)
         .join(', ');
     const initials = `${client.first_name.charAt(0)}${client.last_name.charAt(0)}`.toUpperCase();
-    const pageTitle = isEditing ? 'Edit Permit Application' : 'Apply Permit';
+    const pageTitle = trackMode
+        ? isReadOnlyView
+            ? 'Track Permit Application'
+            : 'Track & Edit Permit Application'
+        : isEditing
+          ? 'Edit Permit Application'
+          : 'Apply Permit';
     const currentStepErrorMessages = Object.values(stepErrors);
 
     const configuredStatuses =
@@ -581,7 +600,7 @@ export default function ApplicationForm({
 
     const renderApplicationAndLocationSidebarCard = () => {
         const baseErrorCount = Object.keys(validateBaseFields()).length;
-        const isExpanded = !stepOneCollapsed;
+        const isExpanded = isEditing ? !stepOneCollapsed : true;
 
         return (
             <div
@@ -591,32 +610,53 @@ export default function ApplicationForm({
                         : 'border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-950/60'
                 }`}
             >
-                <button
-                    type="button"
-                    onClick={() => setStepOneCollapsed((prev) => !prev)}
-                    aria-expanded={isExpanded}
-                    className="flex w-full items-center justify-between gap-2.5 bg-white px-4 py-3.5 text-left transition hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800/60"
-                >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-forest-700 text-white dark:bg-cyan-600">
-                            <Building2 className="h-4 w-4" />
-                        </span>
-                        <div className="min-w-0">
-                            <span className="block text-sm font-semibold text-slate-950 dark:text-slate-100">
-                                Application &amp; Location
+                {isEditing ? (
+                    <button
+                        type="button"
+                        onClick={() => setStepOneCollapsed((prev) => !prev)}
+                        aria-expanded={isExpanded}
+                        className="flex w-full items-center justify-between gap-2.5 bg-white px-4 py-3.5 text-left transition hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800/60"
+                    >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-forest-700 text-white dark:bg-cyan-600">
+                                <Building2 className="h-4 w-4" />
                             </span>
-                            <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                                Classification, construction address, and geotagging map.
-                            </p>
+                            <div className="min-w-0">
+                                <span className="block text-sm font-semibold text-slate-950 dark:text-slate-100">
+                                    Application &amp; Location
+                                </span>
+                                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                                    Classification, construction address, and geotagging map.
+                                </p>
+                            </div>
                         </div>
-                    </div>
 
-                    <ChevronDown
-                        className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200 ${
-                            isExpanded ? 'rotate-180' : ''
-                        }`}
-                    />
-                </button>
+                        <ChevronDown
+                            className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200 ${
+                                isExpanded ? 'rotate-180' : ''
+                            }`}
+                        />
+                    </button>
+                ) : (
+                    <div className="flex items-center justify-between gap-2.5 bg-white px-4 py-3.5 dark:bg-slate-900">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-forest-700 text-white dark:bg-cyan-600">
+                                <Building2 className="h-4 w-4" />
+                            </span>
+                            <div className="min-w-0">
+                                <span className="block text-sm font-semibold text-slate-950 dark:text-slate-100">
+                                    Application Details &amp; Location
+                                </span>
+                                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                                    Fill in project classification, site address, and pin location.
+                                </p>
+                            </div>
+                        </div>
+                        <span className="shrink-0 rounded-full bg-forest-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-forest-700 dark:bg-cyan-950/60 dark:text-cyan-300">
+                            Form
+                        </span>
+                    </div>
+                )}
 
                 {isExpanded && (
                     <div className="space-y-4 border-t border-slate-200 p-4 dark:border-slate-800">
@@ -637,7 +677,8 @@ export default function ApplicationForm({
                                         value={baseData.project_title}
                                         onChange={(e) => setBaseField('project_title', e.target.value)}
                                         placeholder="e.g. Proposed Two-Storey Residence"
-                                        className={inputClass}
+                                        readOnly={isReadOnlyView}
+                                        className={activeInputClass}
                                     />
                                 </Field>
 
@@ -646,7 +687,8 @@ export default function ApplicationForm({
                                         name="permit_type"
                                         value={baseData.permit_type}
                                         onChange={(e) => setBaseField('permit_type', e.target.value)}
-                                        className={inputClass}
+                                        disabled={isReadOnlyView}
+                                        className={activeInputClass}
                                         required
                                     >
                                         <option value="">Select permit type</option>
@@ -660,7 +702,8 @@ export default function ApplicationForm({
                                             name="scope_of_work"
                                             value={baseData.scope_of_work}
                                             onChange={(e) => setBaseField('scope_of_work', e.target.value)}
-                                            className={inputClass}
+                                            disabled={isReadOnlyView}
+                                            className={activeInputClass}
                                         >
                                             <option value="">Select scope of work</option>
                                             {renderSelectOptions(scopeOfWorks, baseData.scope_of_work)}
@@ -672,7 +715,8 @@ export default function ApplicationForm({
                                             name="occupancy_type"
                                             value={baseData.occupancy_type}
                                             onChange={(e) => setBaseField('occupancy_type', e.target.value)}
-                                            className={inputClass}
+                                            disabled={isReadOnlyView}
+                                            className={activeInputClass}
                                         >
                                             <option value="">Select occupancy type</option>
                                             {renderSelectOptions(occupancyTypes, baseData.occupancy_type)}
@@ -686,7 +730,8 @@ export default function ApplicationForm({
                                             name="status"
                                             value={baseData.status}
                                             onChange={(e) => setBaseField('status', e.target.value)}
-                                            className={inputClass}
+                                            disabled={isReadOnlyView}
+                                            className={activeInputClass}
                                             required
                                         >
                                             {!statusOptions.includes(baseData.status) && (
@@ -713,14 +758,16 @@ export default function ApplicationForm({
                                     </h4>
                                 </div>
 
-                                <button
-                                    type="button"
-                                    onClick={copyClientAddressToConstruction}
-                                    className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                                >
-                                    <Copy className="h-3 w-3" />
-                                    Same as Client
-                                </button>
+                                {!isReadOnlyView && (
+                                    <button
+                                        type="button"
+                                        onClick={copyClientAddressToConstruction}
+                                        className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                                    >
+                                        <Copy className="h-3 w-3" />
+                                        Same as Client
+                                    </button>
+                                )}
                             </div>
 
                             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
@@ -731,7 +778,8 @@ export default function ApplicationForm({
                                         value={baseData.lot_no}
                                         onChange={(e) => setBaseField('lot_no', e.target.value)}
                                         placeholder="e.g. Lot 12"
-                                        className={inputClass}
+                                        readOnly={isReadOnlyView}
+                                        className={activeInputClass}
                                     />
                                 </Field>
 
@@ -742,7 +790,8 @@ export default function ApplicationForm({
                                         value={baseData.blk_no}
                                         onChange={(e) => setBaseField('blk_no', e.target.value)}
                                         placeholder="e.g. Blk 3"
-                                        className={inputClass}
+                                        readOnly={isReadOnlyView}
+                                        className={activeInputClass}
                                     />
                                 </Field>
 
@@ -753,7 +802,8 @@ export default function ApplicationForm({
                                         value={baseData.tct_no}
                                         onChange={(e) => setBaseField('tct_no', e.target.value)}
                                         placeholder="e.g. T-12345"
-                                        className={inputClass}
+                                        readOnly={isReadOnlyView}
+                                        className={activeInputClass}
                                     />
                                 </Field>
 
@@ -764,7 +814,8 @@ export default function ApplicationForm({
                                         value={baseData.tax_dec_no}
                                         onChange={(e) => setBaseField('tax_dec_no', e.target.value)}
                                         placeholder="e.g. TD-2026-0045"
-                                        className={inputClass}
+                                        readOnly={isReadOnlyView}
+                                        className={activeInputClass}
                                     />
                                 </Field>
                             </div>
@@ -777,7 +828,8 @@ export default function ApplicationForm({
                                         value={baseData.construction_street}
                                         onChange={(e) => setBaseField('construction_street', e.target.value)}
                                         placeholder="e.g. Purok 2 Highway"
-                                        className={inputClass}
+                                        readOnly={isReadOnlyView}
+                                        className={activeInputClass}
                                     />
                                 </Field>
 
@@ -789,7 +841,8 @@ export default function ApplicationForm({
                                         value={baseData.construction_barangay}
                                         onChange={(e) => setBaseField('construction_barangay', e.target.value)}
                                         placeholder="Select or type barangay"
-                                        className={inputClass}
+                                        readOnly={isReadOnlyView}
+                                        className={activeInputClass}
                                         required
                                     />
                                 </Field>
@@ -827,7 +880,8 @@ export default function ApplicationForm({
                                             value={baseData.construction_latitude}
                                             onChange={(e) => setBaseField('construction_latitude', e.target.value)}
                                             placeholder="e.g. 8.406900"
-                                            className={inputClass}
+                                            readOnly={isReadOnlyView}
+                                            className={activeInputClass}
                                             required
                                         />
                                     </Field>
@@ -840,7 +894,8 @@ export default function ApplicationForm({
                                             value={baseData.construction_longitude}
                                             onChange={(e) => setBaseField('construction_longitude', e.target.value)}
                                             placeholder="e.g. 125.795100"
-                                            className={inputClass}
+                                            readOnly={isReadOnlyView}
+                                            className={activeInputClass}
                                             required
                                         />
                                     </Field>
@@ -857,12 +912,15 @@ export default function ApplicationForm({
                                 </h4>
                             </div>
                             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                                Click on the map, drag the pin, or use GPS to geotag the construction site.
+                                {isReadOnlyView
+                                    ? 'Click the pinned marker to view Application Details or maximize the map.'
+                                    : 'Click on the map, drag the pin, or use GPS to geotag the construction site.'}
                             </p>
                             <ConstructionGeotagMap
                                 latitude={parsedLatitude}
                                 longitude={parsedLongitude}
                                 selectedBarangay={selectedBarangayGeo}
+                                readOnly={isReadOnlyView}
                                 siteSummary={[
                                     baseData.construction_street,
                                     baseData.construction_barangay ? `Brgy. ${baseData.construction_barangay}` : '',
@@ -870,6 +928,19 @@ export default function ApplicationForm({
                                 ]
                                     .filter(Boolean)
                                     .join(', ')}
+                                applicationDetails={{
+                                    applicationNumber: isEditing && application ? application.application_number : null,
+                                    applicantName: fullName,
+                                    projectTitle: baseData.project_title,
+                                    permitType: baseData.permit_type,
+                                    scopeOfWork: baseData.scope_of_work,
+                                    occupancyType: baseData.occupancy_type,
+                                    status: isEditing ? baseData.status : 'On-Process',
+                                    lotNo: baseData.lot_no,
+                                    blkNo: baseData.blk_no,
+                                    tctNo: baseData.tct_no,
+                                    taxDecNo: baseData.tax_dec_no,
+                                }}
                                 heightClass="h-64"
                                 onCoordinatesChange={handleMapCoordinatesChange}
                             />
@@ -900,6 +971,7 @@ export default function ApplicationForm({
                             value={wizardData[field.field_key]}
                             selectedFile={wizardFiles[field.field_key] ?? null}
                             removedExistingFile={Boolean(wizardRemovedFiles[field.field_key])}
+                            readOnly={isReadOnlyView}
                             error={
                                 field.field_type === 'file'
                                     ? mergedErrors[`wizard_files.${field.field_key}`]
@@ -950,8 +1022,15 @@ export default function ApplicationForm({
     );
 
     return (
-        <AppShell title={pageTitle} breadcrumbs={['Home', 'Permit', 'Filing Permit', pageTitle]}>
-            <Head title={`${pageTitle} - Filing Permit`} />
+        <AppShell
+            title={pageTitle}
+            breadcrumbs={
+                trackMode
+                    ? ['Home', 'Permit', 'Track', application?.application_number ?? 'Details']
+                    : ['Home', 'Permit', 'Filing Permit', pageTitle]
+            }
+        >
+            <Head title={`${pageTitle}${trackMode ? '' : ' - Filing Permit'}`} />
 
             <datalist id="talacogon-barangays">
                 {barangays.map((barangay) => (
@@ -967,10 +1046,16 @@ export default function ApplicationForm({
                         </div>
                         <div>
                             <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-brand-200">
-                                Building Permit Application
+                                {isEditing ? 'Building Permit Application' : 'New Permit Application Form'}
                             </p>
                             <h2 className="text-lg font-semibold text-white">
-                                {isEditing ? 'Update Permit Application' : 'Permit Application Wizard'}
+                                {trackMode
+                                    ? isReadOnlyView
+                                        ? 'Track Permit Application (View Only)'
+                                        : 'Track & Update Permit Application'
+                                    : isEditing
+                                      ? 'Update Permit Application'
+                                      : 'Permit Application Form'}
                             </h2>
                         </div>
                     </div>
@@ -986,7 +1071,7 @@ export default function ApplicationForm({
                         </div>
 
                         <Link
-                            href="/permit/filing"
+                            href={backHref}
                             className="inline-flex h-10 items-center gap-1.5 rounded-2xl border border-white/20 bg-white/10 px-3.5 text-xs font-semibold text-white transition hover:bg-white/20"
                         >
                             <ArrowLeft className="h-4 w-4" />
@@ -995,8 +1080,8 @@ export default function ApplicationForm({
                     </div>
                 </div>
 
-                {/* Top Step Status Banner (Edit: Collapsible Wizard Highlight; Create: Wizard Stepper starting at Step 1) */}
-                {isEditing ? (
+                {/* Top Step Status Banner (Edit / Track Mode only) */}
+                {isEditing && (
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-forest-50/80 px-5 py-3 dark:border-slate-800 dark:bg-slate-950/60">
                         <div className="flex flex-wrap items-center gap-2.5">
                             {liveCurrentStep.name ? (
@@ -1007,15 +1092,20 @@ export default function ApplicationForm({
                             ) : (
                                 <span className="inline-flex items-center gap-1.5 rounded-full bg-forest-700 px-3 py-1 text-xs font-semibold text-white dark:bg-cyan-600">
                                     <ListChecks className="h-3.5 w-3.5" />
-                                    Editing Permit Application
+                                    {trackMode ? 'Tracking Permit Application' : 'Editing Permit Application'}
                                 </span>
                             )}
                             <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                                 Status: {baseData.status}
                             </span>
+                            {isReadOnlyView && (
+                                <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-300">
+                                    View-Only Mode (Admin required to edit)
+                                </span>
+                            )}
                         </div>
 
-                        {liveCurrentStep.name && baseData.status !== liveCurrentStep.name && (
+                        {!isReadOnlyView && liveCurrentStep.name && baseData.status !== liveCurrentStep.name && (
                             <button
                                 type="button"
                                 onClick={() => setBaseField('status', liveCurrentStep.name)}
@@ -1025,50 +1115,15 @@ export default function ApplicationForm({
                             </button>
                         )}
                     </div>
-                ) : (
-                    allStepsMeta.length > 0 && (
-                        <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-950/40">
-                            <div className="flex flex-wrap items-center gap-2">
-                                {allStepsMeta.map((step) => {
-                                    const active = step.index === clampedActiveStepIndex;
-                                    const completed = step.index < clampedActiveStepIndex;
-
-                                    return (
-                                        <button
-                                            key={step.index}
-                                            type="button"
-                                            onClick={() => handleStepHeaderClick(step.index)}
-                                            className={`inline-flex items-center gap-2 rounded-2xl border px-3 py-1.5 text-xs font-semibold transition ${
-                                                active
-                                                    ? 'border-forest-700 bg-forest-700 text-white shadow-xs dark:border-cyan-600 dark:bg-cyan-600'
-                                                    : completed
-                                                      ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
-                                                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                                            }`}
-                                        >
-                                            <span
-                                                className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
-                                                    active
-                                                        ? 'bg-white/20 text-white'
-                                                        : completed
-                                                          ? 'bg-emerald-600 text-white'
-                                                          : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'
-                                                }`}
-                                            >
-                                                {completed ? <Check className="h-3 w-3" /> : step.number}
-                                            </span>
-                                            <span>
-                                                Step {step.number}: {step.title}
-                                            </span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    )
                 )}
 
                 <form onSubmit={handleSubmit} className="space-y-4 p-5">
+                    {flash?.success && (
+                        <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300">
+                            <Check className="h-4 w-4 shrink-0" />
+                            <span>{flash.success}</span>
+                        </div>
+                    )}
                     {currentStepErrorMessages.length > 0 && (
                         <div className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-rose-800 dark:border-rose-900/70 dark:bg-rose-950/50 dark:text-rose-200">
                             <AlertCircle className="mt-0.5 h-4.5 w-4.5 shrink-0 text-rose-600 dark:text-rose-400" />
@@ -1085,26 +1140,27 @@ export default function ApplicationForm({
                         </div>
                     )}
 
-                    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
-                        {/* Columns 1-2 (Left): Dynamic Wizard Steps starting at Step 1 */}
-                        <div className="space-y-4 lg:col-span-2">
-                            {totalSteps === 0 ? (
-                                <FormSection
-                                    step="Wizard"
-                                    title="Permit Requirements Wizard"
-                                    description="No custom wizard steps are configured for this permit type yet."
-                                    icon={<ListChecks className="h-4 w-4 text-forest-700 dark:text-cyan-400" />}
-                                >
-                                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                                        Complete the Application &amp; Location panel on the right and click{' '}
-                                        <span className="font-semibold text-slate-700 dark:text-slate-200">
-                                            {isEditing ? 'Update Application' : 'Submit Application'}
-                                        </span>{' '}
-                                        when ready. You can configure dynamic wizard steps under Libraries &rarr; Permit Wizard.
-                                    </p>
-                                </FormSection>
-                            ) : isEditing ? (
-                                <div className="space-y-3">
+                    {isEditing ? (
+                        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+                            {/* Columns 1-2 (Left): Dynamic Wizard Steps starting at Step 1 */}
+                            <div className="space-y-4 lg:col-span-2">
+                                {totalSteps === 0 ? (
+                                    <FormSection
+                                        step="Wizard"
+                                        title="Permit Requirements Wizard"
+                                        description="No custom wizard steps are configured for this permit type yet."
+                                        icon={<ListChecks className="h-4 w-4 text-forest-700 dark:text-cyan-400" />}
+                                    >
+                                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                                            Complete the Application &amp; Location panel on the right and click{' '}
+                                            <span className="font-semibold text-slate-700 dark:text-slate-200">
+                                                Update Application
+                                            </span>{' '}
+                                            when ready. You can configure dynamic wizard steps under Libraries &rarr; Permit Wizard.
+                                        </p>
+                                    </FormSection>
+                                ) : (
+                                    <div className="space-y-3">
                                     {allStepsMeta.map((meta) => {
                                         const isExpanded = expandedStepIndex === meta.index;
                                         const isCurrentClientStep =
@@ -1231,80 +1287,47 @@ export default function ApplicationForm({
                                             </div>
                                         );
                                     })}
-                                </div>
-                            ) : currentDynamicStep ? (
-                                renderDynamicStep(currentDynamicStep, clampedActiveStepIndex + 1)
-                            ) : null}
-                        </div>
+                                    </div>
+                                )}
+                            </div>
 
-                        {/* Column 3 (Right): Owner / Applicant Profile + Application & Location + Construction Geotagging */}
-                        <div className="space-y-4 lg:sticky lg:top-4 lg:col-span-1">
+                            {/* Column 3 (Right): Owner / Applicant Profile + Application & Location + Construction Geotagging */}
+                            <div className="space-y-4 lg:sticky lg:top-4 lg:col-span-1">
+                                {renderOwnerProfileCard()}
+                                {renderApplicationAndLocationSidebarCard()}
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="w-full space-y-4">
                             {renderOwnerProfileCard()}
                             {renderApplicationAndLocationSidebarCard()}
                         </div>
-                    </div>
+                    )}
 
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
                         <p className="text-xs text-slate-500 dark:text-slate-400">
-                            {isEditing ? (
+                            {isEditing && liveCurrentStep.name ? (
                                 <>
-                                    {liveCurrentStep.name ? (
-                                        <>
-                                            Current Step:{' '}
-                                            <span className="font-semibold text-forest-800 dark:text-cyan-300">
-                                                Step {liveCurrentStep.number} — {liveCurrentStep.name}
-                                            </span>{' '}
-                                            ·{' '}
-                                        </>
-                                    ) : null}
-                                    Fields marked with <span className="font-semibold text-rose-600">*</span> are mandatory.
+                                    Current Step:{' '}
+                                    <span className="font-semibold text-forest-800 dark:text-cyan-300">
+                                        Step {liveCurrentStep.number} — {liveCurrentStep.name}
+                                    </span>{' '}
+                                    ·{' '}
                                 </>
-                            ) : totalSteps > 0 ? (
-                                <>
-                                    Step <span className="font-semibold text-slate-900 dark:text-slate-100">{clampedActiveStepIndex + 1}</span> of{' '}
-                                    <span className="font-semibold text-slate-900 dark:text-slate-100">{totalSteps}</span> · Fields marked
-                                    with <span className="font-semibold text-rose-600">*</span> are mandatory.
-                                </>
-                            ) : (
-                                <>
-                                    Fields marked with <span className="font-semibold text-rose-600">*</span> are mandatory.
-                                </>
-                            )}
+                            ) : null}
+                            Fields marked with <span className="font-semibold text-rose-600">*</span> are mandatory.
                         </p>
 
                         <div className="flex items-center gap-2.5">
-                            {isEditing || clampedActiveStepIndex === 0 ? (
-                                <Link
-                                    href="/permit/filing"
-                                    className="inline-flex h-10 items-center gap-2 rounded-2xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                                >
-                                    <ArrowLeft className="h-4 w-4" />
-                                    Back
-                                </Link>
-                            ) : (
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setStepErrors({});
-                                        setActiveStepIndex((prev) => Math.max(prev - 1, 0));
-                                    }}
-                                    className="inline-flex h-10 items-center gap-2 rounded-2xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                                >
-                                    <ArrowLeft className="h-4 w-4" />
-                                    Previous Step
-                                </button>
-                            )}
+                            <Link
+                                href={backHref}
+                                className="inline-flex h-10 items-center gap-2 rounded-2xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                            >
+                                <ArrowLeft className="h-4 w-4" />
+                                Back
+                            </Link>
 
-                            {!isEditing && !isLastStep ? (
-                                <button
-                                    type="button"
-                                    onClick={handleNextStep}
-                                    className="inline-flex h-10 items-center gap-2 rounded-2xl bg-forest-700 px-5 text-sm font-semibold text-brand-50 shadow-xs transition hover:bg-forest-600 dark:bg-emerald-600 dark:text-white dark:hover:bg-emerald-500"
-                                >
-                                    Next Step
-                                    <ArrowRight className="h-4 w-4" />
-                                </button>
-                            ) : (
+                            {!isReadOnlyView && (
                                 <button
                                     type="submit"
                                     disabled={processing}
@@ -1335,6 +1358,7 @@ function DynamicWizardFieldInput({
     value,
     selectedFile,
     removedExistingFile,
+    readOnly = false,
     error,
     onChange,
     onFileChange,
@@ -1345,6 +1369,7 @@ function DynamicWizardFieldInput({
     value: unknown;
     selectedFile: File | null;
     removedExistingFile: boolean;
+    readOnly?: boolean;
     error?: string;
     onChange: (nextValue: unknown) => void;
     onFileChange: (file: File | null) => void;
@@ -1378,7 +1403,12 @@ function DynamicWizardFieldInput({
                         onChange={(e) => onChange(e.target.value)}
                         placeholder={field.placeholder ?? ''}
                         required={field.is_required}
-                        className="w-full rounded-2xl border border-slate-300 bg-slate-50 p-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-forest-600 focus:bg-white focus:ring-4 focus:ring-forest-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-cyan-500 dark:focus:bg-slate-900 dark:focus:ring-cyan-950/60"
+                        readOnly={readOnly}
+                        className={`w-full rounded-2xl border p-3 text-sm outline-none transition ${
+                            readOnly
+                                ? 'cursor-not-allowed border-slate-200 bg-slate-100 font-medium text-slate-600 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-400'
+                                : 'border-slate-300 bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:border-forest-600 focus:bg-white focus:ring-4 focus:ring-forest-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-cyan-500 dark:focus:bg-slate-900 dark:focus:ring-cyan-950/60'
+                        }`}
                     />
                 </Field>
             </div>
@@ -1392,7 +1422,8 @@ function DynamicWizardFieldInput({
                     value={typeof value === 'string' ? value : ''}
                     onChange={(e) => onChange(e.target.value)}
                     required={field.is_required}
-                    className={inputClass}
+                    disabled={readOnly}
+                    className={readOnly ? readOnlyInputClass : inputClass}
                 >
                     <option value="">Select {field.label}</option>
                     {(field.options ?? []).map((opt) => (
@@ -1409,10 +1440,15 @@ function DynamicWizardFieldInput({
         const checked = value === true || value === '1' || value === 1;
         return (
             <div className="flex flex-col justify-end pb-1">
-                <label className="inline-flex cursor-pointer items-center gap-2.5 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                <label
+                    className={`inline-flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 ${
+                        readOnly ? 'cursor-not-allowed opacity-80' : 'cursor-pointer'
+                    }`}
+                >
                     <input
                         type="checkbox"
                         checked={checked}
+                        disabled={readOnly}
                         onChange={(e) => onChange(e.target.checked)}
                         className="h-4 w-4 rounded border-slate-300 text-forest-700 focus:ring-forest-500"
                     />
@@ -1447,16 +1483,18 @@ function DynamicWizardFieldInput({
                         )}
 
                         <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">
-                            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-forest-50 px-3 py-1.5 text-xs font-semibold text-forest-800 hover:bg-forest-100 dark:bg-cyan-950/60 dark:text-cyan-300">
-                                <Upload className="h-3.5 w-3.5" />
-                                <span>{activeFileName ? 'Replace File' : 'Choose File'}</span>
-                                <input
-                                    type="file"
-                                    accept="image/*,.tif,.tiff,.heic,.heif,.avif,application/pdf,.pdf"
-                                    onChange={(e) => onFileChange(e.target.files?.[0] ?? null)}
-                                    className="hidden"
-                                />
-                            </label>
+                            {!readOnly && (
+                                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-forest-50 px-3 py-1.5 text-xs font-semibold text-forest-800 hover:bg-forest-100 dark:bg-cyan-950/60 dark:text-cyan-300">
+                                    <Upload className="h-3.5 w-3.5" />
+                                    <span>{activeFileName ? 'Replace File' : 'Choose File'}</span>
+                                    <input
+                                        type="file"
+                                        accept="image/*,.tif,.tiff,.heic,.heif,.avif,application/pdf,.pdf"
+                                        onChange={(e) => onFileChange(e.target.files?.[0] ?? null)}
+                                        className="hidden"
+                                    />
+                                </label>
+                            )}
 
                             <div className="min-w-0 flex-1 truncate text-xs text-slate-600 dark:text-slate-300">
                                 {activeFileUrl && activeFileName ? (
@@ -1487,11 +1525,11 @@ function DynamicWizardFieldInput({
                                         </a>
                                     )
                                 ) : (
-                                    activeFileName || 'No file chosen'
+                                    activeFileName || 'No file uploaded'
                                 )}
                             </div>
 
-                            {activeFileName && (
+                            {!readOnly && activeFileName && (
                                 <button
                                     type="button"
                                     onClick={onFileRemove}
@@ -1503,9 +1541,11 @@ function DynamicWizardFieldInput({
                             )}
                         </div>
                     </div>
-                    <p className="text-[11px] text-slate-400 dark:text-slate-500">
-                        Accepted: All image types (including TIFF) and PDF files (max 20 MB).
-                    </p>
+                    {!readOnly && (
+                        <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                            Accepted: All image types (including TIFF) and PDF files (max 20 MB).
+                        </p>
+                    )}
                 </div>
             </Field>
         );
@@ -1519,8 +1559,9 @@ function DynamicWizardFieldInput({
                 onChange={(e) => onChange(e.target.value)}
                 placeholder={field.placeholder ?? ''}
                 required={field.is_required}
+                readOnly={readOnly}
                 step={field.field_type === 'number' ? 'any' : undefined}
-                className={inputClass}
+                className={readOnly ? readOnlyInputClass : inputClass}
             />
         </Field>
     );

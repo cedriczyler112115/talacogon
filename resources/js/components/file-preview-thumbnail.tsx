@@ -218,12 +218,14 @@ export function FileThumbnailCard({
     name,
     mimeType,
     label,
+    className = 'h-16 w-20 shrink-0',
     onPreview,
 }: {
     url: string;
     name: string;
     mimeType?: string | null;
     label?: string;
+    className?: string;
     onPreview: (payload: FilePreviewPayload) => void;
 }) {
     const resolvedMime = mimeType ?? undefined;
@@ -242,7 +244,7 @@ export function FileThumbnailCard({
             type="button"
             onClick={() => onPreview({ url, name, kind, label })}
             title={`Click to preview ${name}`}
-            className="group relative h-16 w-20 shrink-0 overflow-hidden rounded-xl border border-slate-300 bg-slate-100 text-left shadow-2xs transition hover:border-forest-600 hover:ring-2 hover:ring-forest-200 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-cyan-500 dark:hover:ring-cyan-900"
+            className={`group relative overflow-hidden rounded-xl border border-slate-300 bg-slate-100 text-left shadow-2xs transition hover:border-forest-600 hover:ring-2 hover:ring-forest-200 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-cyan-500 dark:hover:ring-cyan-900 ${className}`}
         >
             {kind === 'image' && (
                 <img src={url} alt={name} className="h-full w-full object-cover transition group-hover:scale-105" />

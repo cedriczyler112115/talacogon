@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\SidebarMenuItem;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -36,13 +37,27 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+        $userLevel = $user?->resolveUserLevel();
+        $allowedMenuItemIds = null;
+
+        if ($userLevel !== null && DB::table('lib_user_level_sidebar_menu_item')->exists()) {
+            $allowedMenuItemIds = $userLevel->sidebarMenuItems()
+                ->pluck('sidebar_menu_items.id')
+                ->map(fn ($id): int => (int) $id)
+                ->all();
+        }
+
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user() ? [
-                    'id' => $request->user()->id,
-                    'name' => $request->user()->name,
-                    'email' => $request->user()->email,
+                'user' => $user ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'user_level' => $userLevel?->name,
+                    'user_level_code' => $userLevel?->code,
+                    'is_admin' => $user->isAdmin(),
                 ] : null,
             ],
             'flash' => [
@@ -56,16 +71,33 @@ class HandleInertiaRequests extends Middleware
                 ->with('activeChildrenRecursive')
                 ->orderBy('sort_order')
                 ->get()
-                ->map(fn (SidebarMenuItem $item) => $this->mapSidebarMenuItem($item))
+                ->map(fn (SidebarMenuItem $item): ?array => $this->mapSidebarMenuItem($item, $allowedMenuItemIds))
+                ->filter()
                 ->values(),
         ];
     }
 
     /**
-     * @return array{id: int, label: string, href: ?string, icon: ?string, badge_text: ?string, badge_cls: ?string, children: array<int, mixed>}
+     * @param  array<int, int>|null  $allowedMenuItemIds
+     * @return array{id: int, label: string, href: ?string, icon: ?string, badge_text: ?string, badge_cls: ?string, children: array<int, mixed>}|null
      */
-    private function mapSidebarMenuItem(SidebarMenuItem $item): array
+    private function mapSidebarMenuItem(SidebarMenuItem $item, ?array $allowedMenuItemIds = null): ?array
     {
+        $children = $item->activeChildrenRecursive
+            ->map(fn (SidebarMenuItem $child): ?array => $this->mapSidebarMenuItem($child, $allowedMenuItemIds))
+            ->filter()
+            ->values()
+            ->all();
+
+        if ($allowedMenuItemIds !== null) {
+            $isDirectlyAllowed = in_array($item->id, $allowedMenuItemIds, true);
+            $hasAllowedChildren = $children !== [];
+
+            if (! $isDirectlyAllowed && ! $hasAllowedChildren) {
+                return null;
+            }
+        }
+
         return [
             'id' => $item->id,
             'label' => $item->label,
@@ -73,10 +105,7 @@ class HandleInertiaRequests extends Middleware
             'icon' => $item->icon,
             'badge_text' => $item->badge_text,
             'badge_cls' => $item->badge_cls,
-            'children' => $item->activeChildrenRecursive
-                ->map(fn (SidebarMenuItem $child) => $this->mapSidebarMenuItem($child))
-                ->values()
-                ->all(),
+            'children' => $children,
         ];
     }
 }

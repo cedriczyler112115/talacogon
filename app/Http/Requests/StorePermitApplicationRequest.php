@@ -59,7 +59,7 @@ class StorePermitApplicationRequest extends FormRequest
 
         return [
             ...$rules,
-            ...$this->dynamicWizardRules(),
+            ...$this->dynamicWizardRules(enforceRequired: false),
         ];
     }
 
@@ -105,7 +105,7 @@ class StorePermitApplicationRequest extends FormRequest
      *
      * @return array<string, array<int, mixed>>
      */
-    protected function dynamicWizardRules(): array
+    protected function dynamicWizardRules(bool $enforceRequired = true): array
     {
         $permitType = $this->selectedPermitType();
 
@@ -123,6 +123,7 @@ class StorePermitApplicationRequest extends FormRequest
         foreach ($permitType->activeWizardSteps as $step) {
             foreach ($step->fields as $field) {
                 $key = $field->field_key;
+                $isRequired = $enforceRequired && $field->is_required;
 
                 if ($field->field_type === 'file') {
                     $existingFile = $existingWizardData[$key] ?? null;
@@ -131,7 +132,7 @@ class StorePermitApplicationRequest extends FormRequest
                         && ! $this->boolean("wizard_removed_files.{$key}");
 
                     $rules["wizard_files.{$key}"] = [
-                        $field->is_required && ! $hasExistingFile ? 'required' : 'nullable',
+                        $isRequired && ! $hasExistingFile ? 'required' : 'nullable',
                         'file',
                         new AllowedUploadFile(allowPdf: true),
                         'max:20480',
@@ -142,14 +143,14 @@ class StorePermitApplicationRequest extends FormRequest
 
                 if ($field->field_type === 'checkbox') {
                     $rules["wizard_data.{$key}"] = [
-                        $field->is_required ? 'accepted' : 'nullable',
+                        $isRequired ? 'accepted' : 'nullable',
                         'boolean',
                     ];
 
                     continue;
                 }
 
-                $fieldRules = [$field->is_required ? 'required' : 'nullable'];
+                $fieldRules = [$isRequired ? 'required' : 'nullable'];
 
                 match ($field->field_type) {
                     'number' => $fieldRules[] = 'numeric',

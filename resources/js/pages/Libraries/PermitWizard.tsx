@@ -1,14 +1,17 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
+    Check,
     CheckCircle2,
+    ChevronDown,
     Layers,
     ListChecks,
     Pencil,
     Plus,
+    Search,
     Trash2,
     X,
 } from 'lucide-react';
-import { FormEventHandler, ReactNode, useMemo, useState } from 'react';
+import { FormEventHandler, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { AppShell } from '@/components/app-shell';
 
 export type WizardFieldItem = {
@@ -74,11 +77,57 @@ export default function PermitWizard({ permitTypes, selectedPermitTypeId, fieldT
     const [deletingField, setDeletingField] = useState<WizardFieldItem | null>(null);
     const [optionsText, setOptionsText] = useState('');
     const [isDeleting, setIsDeleting] = useState(false);
+    const [permitTypeDropdownOpen, setPermitTypeDropdownOpen] = useState(false);
+    const [permitTypeSearch, setPermitTypeSearch] = useState('');
+    const dropdownRef = useRef<HTMLDivElement | null>(null);
+    const searchInputRef = useRef<HTMLInputElement | null>(null);
 
     const selectedPermitType = useMemo(
         () => permitTypes.find((item) => item.id === selectedPermitTypeId) ?? permitTypes[0] ?? null,
         [permitTypes, selectedPermitTypeId],
     );
+
+    const filteredPermitTypes = useMemo(() => {
+        const query = permitTypeSearch.trim().toLowerCase();
+        if (!query) {
+            return permitTypes;
+        }
+
+        return permitTypes.filter((item) =>
+            [item.code, item.name].filter(Boolean).join(' ').toLowerCase().includes(query),
+        );
+    }, [permitTypeSearch, permitTypes]);
+
+    useEffect(() => {
+        if (!permitTypeDropdownOpen) {
+            return;
+        }
+
+        const timer = window.setTimeout(() => {
+            searchInputRef.current?.focus();
+        }, 0);
+
+        const handleClickOutside = (event: MouseEvent) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+                setPermitTypeDropdownOpen(false);
+            }
+        };
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setPermitTypeDropdownOpen(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        document.addEventListener('keydown', handleKeyDown);
+
+        return () => {
+            window.clearTimeout(timer);
+            document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [permitTypeDropdownOpen]);
 
     const stepForm = useForm({
         title: '',
@@ -281,8 +330,8 @@ export default function PermitWizard({ permitTypes, selectedPermitTypeId, fieldT
                     </div>
                 )}
 
-                <section className="overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-gradient-to-r from-forest-900 via-forest-800 to-slate-900 px-5 py-4 text-white dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
+                <section className="rounded-2xl border border-brand-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                    <div className="flex flex-wrap items-center justify-between gap-4 rounded-t-2xl border-b border-slate-200 bg-gradient-to-r from-forest-900 via-forest-800 to-slate-900 px-5 py-4 text-white dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
                         <div className="flex items-center gap-3">
                             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/15">
                                 <ListChecks className="h-5 w-5 text-brand-200" />
@@ -297,17 +346,6 @@ export default function PermitWizard({ permitTypes, selectedPermitTypeId, fieldT
                                 </p>
                             </div>
                         </div>
-
-                        {selectedPermitType && (
-                            <button
-                                type="button"
-                                onClick={openCreateStepModal}
-                                className="inline-flex h-10 items-center gap-2 rounded-2xl bg-brand-400 px-4 text-sm font-semibold text-slate-950 shadow-xs transition hover:bg-brand-300"
-                            >
-                                <Plus className="h-4 w-4" />
-                                Add Wizard Step
-                            </button>
-                        )}
                     </div>
 
                     {/* Library Switcher Tabs */}
@@ -335,53 +373,153 @@ export default function PermitWizard({ permitTypes, selectedPermitTypeId, fieldT
 
                     {/* Permit Type Selector */}
                     <div className="border-b border-slate-200 p-4 dark:border-slate-800">
-                        <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                            Select Permit Type to Configure
-                        </p>
                         {permitTypes.length === 0 ? (
-                            <p className="text-sm text-slate-500 dark:text-slate-400">
-                                No permit types found. Create a Permit Type first under Libraries &rarr; Permit Type.
-                            </p>
+                            <div className="space-y-1">
+                                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                    Select Permit Type to Configure
+                                </p>
+                                <p className="text-sm text-slate-500 dark:text-slate-400">
+                                    No permit types found. Create a Permit Type first under Libraries &rarr; Permit Type.
+                                </p>
+                            </div>
                         ) : (
-                            <div className="flex flex-wrap gap-2">
-                                {permitTypes.map((permitType) => {
-                                    const active = selectedPermitType?.id === permitType.id;
-                                    return (
-                                        <button
-                                            key={permitType.id}
-                                            type="button"
-                                            onClick={() => selectPermitType(permitType.id)}
-                                            className={`inline-flex items-center gap-2 rounded-2xl border px-3.5 py-2 text-xs font-semibold transition ${
-                                                active
-                                                    ? 'border-forest-700 bg-forest-700 text-white shadow-xs dark:border-cyan-600 dark:bg-cyan-600'
-                                                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
-                                            }`}
-                                        >
-                                            {permitType.code && (
-                                                <span
-                                                    className={`rounded-lg px-1.5 py-0.5 font-mono text-[10px] font-bold ${
-                                                        active
-                                                            ? 'bg-white/20 text-white'
-                                                            : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'
-                                                    }`}
-                                                >
-                                                    {permitType.code}
-                                                </span>
+                            <div className="flex flex-wrap items-end justify-between gap-4">
+                                <div ref={dropdownRef} className="relative w-full max-w-md space-y-1.5">
+                                    <label
+                                        htmlFor="permit-type-wizard-select"
+                                        className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                                    >
+                                        Select Permit Type to Configure
+                                    </label>
+                                    <button
+                                        id="permit-type-wizard-select"
+                                        type="button"
+                                        aria-haspopup="listbox"
+                                        aria-expanded={permitTypeDropdownOpen}
+                                        onClick={() => setPermitTypeDropdownOpen((prev) => !prev)}
+                                        className={`${controlClass} flex items-center justify-between gap-2 text-left`}
+                                    >
+                                        <span className="flex min-w-0 items-center gap-2">
+                                            {selectedPermitType ? (
+                                                <>
+                                                    {selectedPermitType.code && (
+                                                        <span className="shrink-0 rounded-lg bg-slate-200 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+                                                            {selectedPermitType.code}
+                                                        </span>
+                                                    )}
+                                                    <span className="truncate font-medium text-slate-900 dark:text-slate-100">
+                                                        {selectedPermitType.name}
+                                                    </span>
+                                                    <span className="shrink-0 rounded-full bg-forest-50 px-2 py-0.5 text-[10px] font-semibold text-forest-800 dark:bg-cyan-950/60 dark:text-cyan-300">
+                                                        {selectedPermitType.wizard_steps.length}{' '}
+                                                        {selectedPermitType.wizard_steps.length === 1 ? 'step' : 'steps'}
+                                                    </span>
+                                                </>
+                                            ) : (
+                                                <span className="text-slate-400">Select permit type...</span>
                                             )}
-                                            <span>{permitType.name}</span>
-                                            <span
-                                                className={`rounded-full px-2 py-0.5 text-[10px] ${
-                                                    active
-                                                        ? 'bg-white/20 text-white'
-                                                        : 'bg-white text-slate-600 dark:bg-slate-900 dark:text-slate-400'
-                                                }`}
-                                            >
-                                                {permitType.wizard_steps.length}{' '}
-                                                {permitType.wizard_steps.length === 1 ? 'step' : 'steps'}
-                                            </span>
-                                        </button>
-                                    );
-                                })}
+                                        </span>
+                                        <ChevronDown
+                                            className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-150 ${
+                                                permitTypeDropdownOpen ? 'rotate-180' : ''
+                                            }`}
+                                        />
+                                    </button>
+
+                                    {permitTypeDropdownOpen && (
+                                        <div className="absolute left-0 right-0 z-30 mt-1.5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                                            <div className="border-b border-slate-200 p-2 dark:border-slate-800">
+                                                <div className="relative">
+                                                    <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                                                    <input
+                                                        ref={searchInputRef}
+                                                        type="text"
+                                                        value={permitTypeSearch}
+                                                        onChange={(e) => setPermitTypeSearch(e.target.value)}
+                                                        placeholder="Search permit type..."
+                                                        className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 pr-8 pl-8 text-xs text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-forest-600 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-cyan-500"
+                                                    />
+                                                    {permitTypeSearch && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setPermitTypeSearch('');
+                                                                searchInputRef.current?.focus();
+                                                            }}
+                                                            aria-label="Clear permit type search"
+                                                            className="absolute top-1/2 right-2.5 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                                                        >
+                                                            <X className="h-3.5 w-3.5" />
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            <ul role="listbox" className="max-h-60 overflow-y-auto p-1.5">
+                                                {filteredPermitTypes.length === 0 ? (
+                                                    <li className="px-3 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
+                                                        No matching permit types found.
+                                                    </li>
+                                                ) : (
+                                                    filteredPermitTypes.map((permitType) => {
+                                                        const active = selectedPermitType?.id === permitType.id;
+                                                        const stepCount = permitType.wizard_steps.length;
+                                                        const stepLabel = `${stepCount} ${stepCount === 1 ? 'step' : 'steps'}`;
+
+                                                        return (
+                                                            <li key={permitType.id}>
+                                                                <button
+                                                                    type="button"
+                                                                    role="option"
+                                                                    aria-selected={active}
+                                                                    onClick={() => {
+                                                                        setPermitTypeDropdownOpen(false);
+                                                                        setPermitTypeSearch('');
+                                                                        selectPermitType(permitType.id);
+                                                                    }}
+                                                                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs transition ${
+                                                                        active
+                                                                            ? 'bg-forest-50 font-semibold text-forest-900 dark:bg-cyan-950/50 dark:text-cyan-200'
+                                                                            : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
+                                                                    }`}
+                                                                >
+                                                                    <span className="flex min-w-0 items-center gap-2">
+                                                                        {permitType.code && (
+                                                                            <span className="shrink-0 rounded-md bg-slate-200 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+                                                                                {permitType.code}
+                                                                            </span>
+                                                                        )}
+                                                                        <span className="truncate">{permitType.name}</span>
+                                                                    </span>
+
+                                                                    <span className="flex shrink-0 items-center gap-2">
+                                                                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                                                                            {stepLabel}
+                                                                        </span>
+                                                                        {active && (
+                                                                            <Check className="h-3.5 w-3.5 text-forest-700 dark:text-cyan-400" />
+                                                                        )}
+                                                                    </span>
+                                                                </button>
+                                                            </li>
+                                                        );
+                                                    })
+                                                )}
+                                            </ul>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {selectedPermitType && (
+                                    <button
+                                        type="button"
+                                        onClick={openCreateStepModal}
+                                        className="inline-flex h-10 shrink-0 items-center gap-2 rounded-2xl bg-forest-700 px-4 text-sm font-semibold text-brand-50 shadow-xs transition hover:bg-forest-600 dark:bg-emerald-600 dark:text-white dark:hover:bg-emerald-500"
+                                    >
+                                        <Plus className="h-4 w-4" />
+                                        Add Wizard Step
+                                    </button>
+                                )}
                             </div>
                         )}
                     </div>

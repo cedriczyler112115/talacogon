@@ -34,6 +34,7 @@ class UpdatePermitApplicationRequest extends StorePermitApplicationRequest
 
         return [
             ...parent::rules(),
+            ...$this->dynamicWizardRules(enforceRequired: true),
             'status' => ['sometimes', 'required', 'string', Rule::in($allowedStatuses)],
         ];
     }

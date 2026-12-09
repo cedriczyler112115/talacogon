@@ -22,7 +22,7 @@ class PermitLibraryTest extends TestCase
 
     public function test_guests_cannot_access_library_crud_routes(): void
     {
-        foreach (['permit-types', 'scope-of-work', 'occupancy-type', 'permit-statuses'] as $slug) {
+        foreach (['permit-types', 'scope-of-work', 'occupancy-type', 'permit-statuses', 'user-levels'] as $slug) {
             $this->get("/libraries/{$slug}")->assertRedirect('/login');
             $this->post("/libraries/{$slug}", [])->assertRedirect('/login');
             $this->put("/libraries/{$slug}/1", [])->assertRedirect('/login');
@@ -61,6 +61,7 @@ class PermitLibraryTest extends TestCase
             '/libraries/occupancy-type',
             '/libraries/permit-wizards',
             '/libraries/permit-statuses',
+            '/libraries/user-levels',
         ], $children);
     }
 
@@ -255,5 +256,47 @@ class PermitLibraryTest extends TestCase
 
         $application->refresh();
         $this->assertSame('Awaiting Endorsement', $application->status);
+    }
+
+    public function test_permit_types_table_supports_sorting_by_columns(): void
+    {
+        $user = User::factory()->create();
+
+        LibPermitType::query()->create(['code' => 'EP', 'name' => 'Electrical Permit', 'sort_order' => 20, 'is_active' => true]);
+        LibPermitType::query()->create(['code' => 'BP', 'name' => 'Building Permit', 'sort_order' => 10, 'is_active' => true]);
+        LibPermitType::query()->create(['code' => 'FP', 'name' => 'Fencing Permit', 'sort_order' => 30, 'is_active' => false]);
+
+        $this->actingAs($user)
+            ->get('/libraries/permit-types?sort=name&direction=desc')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('filters.sort', 'name')
+                ->where('filters.direction', 'desc')
+                ->where('items.data.0.name', 'Fencing Permit')
+                ->where('items.data.1.name', 'Electrical Permit')
+                ->where('items.data.2.name', 'Building Permit')
+            );
+
+        $this->actingAs($user)
+            ->get('/libraries/permit-types?sort=code&direction=asc')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('filters.sort', 'code')
+                ->where('filters.direction', 'asc')
+                ->where('items.data.0.code', 'BP')
+                ->where('items.data.1.code', 'EP')
+                ->where('items.data.2.code', 'FP')
+            );
+
+        $this->actingAs($user)
+            ->get('/libraries/permit-types?sort=sort_order&direction=desc')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('filters.sort', 'sort_order')
+                ->where('filters.direction', 'desc')
+                ->where('items.data.0.sort_order', 30)
+                ->where('items.data.1.sort_order', 20)
+                ->where('items.data.2.sort_order', 10)
+            );
     }
 }

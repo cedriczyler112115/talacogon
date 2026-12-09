@@ -189,10 +189,27 @@ class PermitWizardTest extends TestCase
                 ->has('permitTypes.0.active_wizard_steps.0.fields', 4)
             );
 
+        // Creating an application only requires base application details & location (wizard steps are optional on create)
         $this->actingAs($user)
             ->post("/permit/filing/apply/{$client->id}", [
+                'project_title' => 'Initial Filing',
                 'permit_type' => 'Building Permit',
                 'construction_barangay' => 'San Nicolas',
+                'construction_latitude' => '8.4069',
+                'construction_longitude' => '125.7951',
+            ])
+            ->assertRedirect(route('permit.filing.index'));
+
+        $initialApp = PermitApplication::query()->where('project_title', 'Initial Filing')->firstOrFail();
+
+        // Updating an application enforces mandatory dynamic wizard fields
+        $this->actingAs($user)
+            ->put("/permit/filing/applications/{$initialApp->id}", [
+                'project_title' => 'Initial Filing',
+                'permit_type' => 'Building Permit',
+                'construction_barangay' => 'San Nicolas',
+                'construction_latitude' => '8.4069',
+                'construction_longitude' => '125.7951',
                 'wizard_data' => [
                     'optional_remarks' => 'N/A',
                 ],
@@ -222,7 +239,7 @@ class PermitWizardTest extends TestCase
             ])
             ->assertRedirect(route('permit.filing.index'));
 
-        $application = PermitApplication::query()->firstOrFail();
+        $application = PermitApplication::query()->where('project_title', 'Commercial Building')->firstOrFail();
 
         $this->assertSame('240.5', $application->wizard_data['floor_area']);
         $this->assertSame('Concrete', $application->wizard_data['building_material']);
@@ -262,7 +279,7 @@ class PermitWizardTest extends TestCase
 
         // Atomic sequence counter was recorded
         $prefix = 'BP'.now()->format('ym').'-';
-        $this->assertSame(1, (int) DB::table('permit_application_sequences')->where('prefix', $prefix)->value('last_sequence'));
+        $this->assertSame(2, (int) DB::table('permit_application_sequences')->where('prefix', $prefix)->value('last_sequence'));
 
         // Updating without uploading a new file keeps the existing file and passes mandatory file validation
         $this->actingAs($user)
@@ -451,6 +468,8 @@ class PermitWizardTest extends TestCase
             ->post("/permit/filing/apply/{$client->id}", [
                 'permit_type' => 'Building Permit',
                 'construction_barangay' => 'San Nicolas',
+                'construction_latitude' => '8.4069',
+                'construction_longitude' => '125.7951',
                 'wizard_files' => [
                     'scanned_survey_tiff' => UploadedFile::fake()->create('notes.txt', 10, 'text/plain'),
                     'supporting_document_pdf' => UploadedFile::fake()->create('plan.pdf', 100, 'application/pdf'),

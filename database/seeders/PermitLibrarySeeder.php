@@ -6,6 +6,7 @@ use App\Models\LibOccupancyType;
 use App\Models\LibPermitStatus;
 use App\Models\LibPermitType;
 use App\Models\LibScopeOfWork;
+use App\Models\LibUserLevel;
 use App\Models\SidebarMenuItem;
 use Illuminate\Database\Seeder;
 
@@ -80,6 +81,18 @@ class PermitLibrarySeeder extends Seeder
             );
         }
 
+        $userLevels = [
+            ['code' => '1', 'name' => 'Admin', 'description' => 'Full administrative access across all system modules and settings.', 'sort_order' => 10],
+            ['code' => '2', 'name' => 'Staff', 'description' => 'Standard staff access for permit filing, tracking, and daily operations.', 'sort_order' => 20],
+        ];
+
+        foreach ($userLevels as $item) {
+            LibUserLevel::query()->updateOrCreate(
+                ['name' => $item['name']],
+                [...$item, 'is_active' => true],
+            );
+        }
+
         $librariesParent = SidebarMenuItem::query()->firstOrCreate(
             ['parent_id' => null, 'label' => 'Libraries'],
             [
@@ -97,6 +110,7 @@ class PermitLibrarySeeder extends Seeder
             ['key' => 'libraries.occupancy-type', 'label' => 'Occupancy Type', 'href' => '/libraries/occupancy-type', 'icon' => 'FileAxis3d', 'sort_order' => 3],
             ['key' => 'libraries.permit-wizards', 'label' => 'Permit Wizard', 'href' => '/libraries/permit-wizards', 'icon' => 'ListChecks', 'sort_order' => 4],
             ['key' => 'libraries.permit-statuses', 'label' => 'Permit Status', 'href' => '/libraries/permit-statuses', 'icon' => 'BadgeCheck', 'sort_order' => 5],
+            ['key' => 'libraries.user-levels', 'label' => 'User Level', 'href' => '/libraries/user-levels', 'icon' => 'Shield', 'sort_order' => 6],
         ];
 
         foreach ($libraryChildren as $child) {

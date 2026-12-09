@@ -1,11 +1,14 @@
 <?php
 
+use App\Http\Controllers\AccessLevelController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FilingPermitController;
 use App\Http\Controllers\GisLocationTagController;
 use App\Http\Controllers\GisMapLayerController;
 use App\Http\Controllers\PermitClientController;
+use App\Http\Controllers\PermitFormController;
 use App\Http\Controllers\PermitLibraryController;
+use App\Http\Controllers\PermitTrackController;
 use App\Http\Controllers\PermitWizardController;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\GisLocationTag;
@@ -91,6 +94,12 @@ Route::middleware('auth')->group(function () {
         Route::delete('/{permitClient}', [PermitClientController::class, 'destroy'])->name('register.destroy');
     });
 
+    Route::prefix('permit/track')->name('permit.track.')->group(function () {
+        Route::get('/', [PermitTrackController::class, 'index'])->name('index');
+        Route::get('/{permitApplication}', [PermitTrackController::class, 'show'])->name('show');
+        Route::put('/{permitApplication}', [PermitTrackController::class, 'update'])->name('update');
+    });
+
     Route::prefix('permit/filing')->name('permit.filing.')->group(function () {
         Route::get('/', [FilingPermitController::class, 'index'])->name('index');
         Route::get('/apply/{permitClient}', [FilingPermitController::class, 'create'])->name('create');
@@ -164,7 +173,7 @@ Route::middleware('auth')->group(function () {
     Route::redirect('/libraries/occupancy-types', '/libraries/occupancy-type');
 
     Route::prefix('libraries/{library}')
-        ->whereIn('library', ['permit-types', 'scope-of-work', 'occupancy-type', 'permit-statuses'])
+        ->whereIn('library', ['permit-types', 'scope-of-work', 'occupancy-type', 'permit-statuses', 'user-levels'])
         ->name('libraries.')
         ->group(function () {
             Route::get('/', [PermitLibraryController::class, 'index'])->name('index');
@@ -257,5 +266,17 @@ Route::middleware('auth')->group(function () {
 
             return back()->with('success', 'Sidebar menu item deleted successfully.');
         })->name('sidebar-menu.destroy');
+
+        Route::get('/access-level', [AccessLevelController::class, 'index'])
+            ->name('access-level.index');
+        Route::put('/access-level/{userLevel}', [AccessLevelController::class, 'update'])
+            ->name('access-level.update');
+    });
+
+    Route::prefix('forms')->name('forms.')->group(function () {
+        Route::get('/', [PermitFormController::class, 'index'])->name('index');
+        Route::post('/', [PermitFormController::class, 'store'])->name('store');
+        Route::get('/{permitForm}/download', [PermitFormController::class, 'download'])->name('download');
+        Route::delete('/{permitForm}', [PermitFormController::class, 'destroy'])->name('destroy');
     });
 });

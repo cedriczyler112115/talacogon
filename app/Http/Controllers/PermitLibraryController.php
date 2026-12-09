@@ -8,6 +8,7 @@ use App\Models\LibOccupancyType;
 use App\Models\LibPermitStatus;
 use App\Models\LibPermitType;
 use App\Models\LibScopeOfWork;
+use App\Models\LibUserLevel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,6 +61,16 @@ class PermitLibraryController extends Controller
             'has_code' => false,
             'has_color' => true,
         ],
+        'user-levels' => [
+            'model' => LibUserLevel::class,
+            'table' => 'lib_user_levels',
+            'title' => 'User Level',
+            'plural' => 'User Levels',
+            'singular' => 'User Level',
+            'description' => 'Manage user access levels such as Admin and Staff.',
+            'has_code' => true,
+            'has_color' => false,
+        ],
     ];
 
     /**
@@ -100,6 +111,15 @@ class PermitLibraryController extends Controller
             ? $request->integer('per_page')
             : 10;
 
+        $allowedSorts = ['name', 'description', 'sort_order', 'is_active'];
+        if ($config['has_code']) {
+            $allowedSorts[] = 'code';
+        }
+
+        $requestedSort = (string) $request->query('sort', 'sort_order');
+        $sort = in_array($requestedSort, $allowedSorts, true) ? $requestedSort : 'sort_order';
+        $direction = strtolower((string) $request->query('direction', 'asc')) === 'desc' ? 'desc' : 'asc';
+
         $items = $modelClass::query()
             ->when($search !== '', function (Builder $query) use ($search, $config): void {
                 $like = "%{$search}%";
@@ -115,8 +135,8 @@ class PermitLibraryController extends Controller
             })
             ->when($status === 'active', fn (Builder $query): Builder => $query->where('is_active', true))
             ->when($status === 'inactive', fn (Builder $query): Builder => $query->where('is_active', false))
-            ->orderBy('sort_order')
-            ->orderBy('name')
+            ->orderBy($sort, $direction)
+            ->when($sort !== 'name', fn (Builder $query): Builder => $query->orderBy('name'))
             ->paginate($perPage)
             ->withQueryString();
 
@@ -135,6 +155,8 @@ class PermitLibraryController extends Controller
                 'search' => $search,
                 'status' => in_array($status, ['all', 'active', 'inactive'], true) ? $status : 'all',
                 'per_page' => $perPage,
+                'sort' => $sort,
+                'direction' => $direction,
             ],
         ]);
     }

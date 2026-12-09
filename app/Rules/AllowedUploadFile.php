@@ -43,6 +43,7 @@ class AllowedUploadFile implements ValidationRule
 
     public function __construct(
         private readonly bool $allowPdf = true,
+        private readonly bool $pdfOnly = false,
     ) {}
 
     /**
@@ -74,7 +75,13 @@ class AllowedUploadFile implements ValidationRule
         $clientMime = strtolower((string) $value->getClientMimeType());
         $extension = strtolower($value->getClientOriginalExtension());
 
-        if ($this->allowPdf && $this->looksLikePdf($value, $detectedMime, $clientMime, $extension)) {
+        if (($this->allowPdf || $this->pdfOnly) && $this->looksLikePdf($value, $detectedMime, $clientMime, $extension)) {
+            return;
+        }
+
+        if ($this->pdfOnly) {
+            $fail($this->failureMessage());
+
             return;
         }
 
@@ -179,6 +186,10 @@ class AllowedUploadFile implements ValidationRule
 
     private function failureMessage(): string
     {
+        if ($this->pdfOnly) {
+            return 'The :attribute must be a PDF document.';
+        }
+
         return $this->allowPdf
             ? 'The :attribute must be an image file (including TIFF) or a PDF document.'
             : 'The :attribute must be an image file (including TIFF).';

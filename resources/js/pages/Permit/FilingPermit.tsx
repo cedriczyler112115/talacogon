@@ -704,13 +704,13 @@ export default function FilingPermit({ clients, applications, statusColors = {},
                                                             {client.applications_count}
                                                         </span>
                                                     </td>
-                                                    <td className="px-4 py-3 text-right">
+                                                    <td className="px-4 py-3 text-right whitespace-nowrap">
                                                         <Link
                                                             href={`/permit/filing/apply/${client.id}`}
-                                                            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-forest-700 px-3.5 text-xs font-semibold text-brand-50 shadow-xs transition hover:bg-forest-600 dark:bg-emerald-600 dark:text-white dark:hover:bg-emerald-500"
+                                                            className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-forest-700 px-3.5 text-xs font-semibold text-brand-50 shadow-xs transition hover:bg-forest-600 dark:bg-emerald-600 dark:text-white dark:hover:bg-emerald-500"
                                                         >
-                                                            <FilePlus2 className="h-3.5 w-3.5" />
-                                                            Apply Permit
+                                                            <FilePlus2 className="h-3.5 w-3.5 shrink-0" />
+                                                            <span>Apply Permit</span>
                                                         </Link>
                                                     </td>
                                                 </tr>
@@ -836,6 +836,21 @@ export default function FilingPermit({ clients, applications, statusColors = {},
                                                 ]
                                                     .filter(Boolean)
                                                     .join(', ')}
+                                                applicationDetails={{
+                                                    applicationNumber: viewingApplication.application_number,
+                                                    applicantName: viewingApplication.client
+                                                        ? formatFullName(viewingApplication.client)
+                                                        : null,
+                                                    projectTitle: viewingApplication.project_title,
+                                                    permitType: viewingApplication.permit_type,
+                                                    scopeOfWork: viewingApplication.scope_of_work,
+                                                    occupancyType: viewingApplication.occupancy_type,
+                                                    status: viewingApplication.status,
+                                                    lotNo: viewingApplication.lot_no,
+                                                    blkNo: viewingApplication.blk_no,
+                                                    tctNo: viewingApplication.tct_no,
+                                                    taxDecNo: viewingApplication.tax_dec_no,
+                                                }}
                                                 readOnly
                                                 heightClass="h-56"
                                             />

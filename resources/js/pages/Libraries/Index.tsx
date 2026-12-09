@@ -1,5 +1,8 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
+    ArrowDown,
+    ArrowUp,
+    ArrowUpDown,
     CheckCircle2,
     ChevronLeft,
     ChevronRight,
@@ -49,7 +52,7 @@ type PaginatedItems = {
 
 type Props = {
     library: {
-        slug: 'permit-types' | 'scope-of-work' | 'occupancy-type' | 'permit-statuses';
+        slug: 'permit-types' | 'scope-of-work' | 'occupancy-type' | 'permit-statuses' | 'user-levels';
         title: string;
         plural: string;
         singular: string;
@@ -62,6 +65,8 @@ type Props = {
         search: string;
         status: 'all' | 'active' | 'inactive';
         per_page: number;
+        sort?: 'code' | 'name' | 'description' | 'sort_order' | 'is_active';
+        direction?: 'asc' | 'desc';
     };
 };
 
@@ -77,10 +82,13 @@ const libraryTabs: Array<{ slug: Props['library']['slug']; label: string }> = [
     { slug: 'scope-of-work', label: 'Scope of Work' },
     { slug: 'occupancy-type', label: 'Occupancy Type' },
     { slug: 'permit-statuses', label: 'Permit Status' },
+    { slug: 'user-levels', label: 'User Level' },
 ];
 
-const controlClass =
-    'h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-forest-600 focus:bg-white focus:ring-4 focus:ring-forest-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-cyan-500 dark:focus:bg-slate-900 dark:focus:ring-cyan-950/60';
+const controlBaseClass =
+    'rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-forest-600 focus:bg-white focus:ring-4 focus:ring-forest-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-cyan-500 dark:focus:bg-slate-900 dark:focus:ring-cyan-950/60';
+
+const controlClass = `h-10 w-full ${controlBaseClass}`;
 
 export default function LibrariesIndex({ library, items, filters }: Props) {
     const { props } = usePage<SharedPageProps>();
@@ -99,19 +107,48 @@ export default function LibrariesIndex({ library, items, filters }: Props) {
         is_active: true,
     });
 
-    const navigateWithFilters = (nextSearch: string, nextStatus: string, nextPerPage: number) => {
+    const currentSort = filters.sort ?? 'sort_order';
+    const currentDirection = filters.direction ?? 'asc';
+
+    const navigateWithFilters = (
+        nextSearch: string,
+        nextStatus: string,
+        nextPerPage: number,
+        nextSort: string = currentSort,
+        nextDirection: 'asc' | 'desc' = currentDirection,
+    ) => {
         router.get(
             `/libraries/${library.slug}`,
             {
                 ...(nextSearch.trim() ? { search: nextSearch.trim() } : {}),
                 ...(nextStatus !== 'all' ? { status: nextStatus } : {}),
                 per_page: nextPerPage,
+                sort: nextSort,
+                direction: nextDirection,
             },
             {
                 preserveState: true,
                 preserveScroll: true,
                 replace: true,
             },
+        );
+    };
+
+    const handleSort = (column: 'code' | 'name' | 'description' | 'sort_order' | 'is_active') => {
+        const nextDirection: 'asc' | 'desc' =
+            currentSort === column && currentDirection === 'asc' ? 'desc' : 'asc';
+        navigateWithFilters(search, filters.status, filters.per_page, column, nextDirection);
+    };
+
+    const renderSortIcon = (column: 'code' | 'name' | 'description' | 'sort_order' | 'is_active') => {
+        if (currentSort !== column) {
+            return <ArrowUpDown className="h-3.5 w-3.5 text-slate-400" />;
+        }
+
+        return currentDirection === 'asc' ? (
+            <ArrowUp className="h-3.5 w-3.5 text-forest-700 dark:text-cyan-400" />
+        ) : (
+            <ArrowDown className="h-3.5 w-3.5 text-forest-700 dark:text-cyan-400" />
         );
     };
 
@@ -260,15 +297,15 @@ export default function LibrariesIndex({ library, items, filters }: Props) {
 
                     {/* Filters */}
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4 dark:border-slate-800">
-                        <form onSubmit={handleSearchSubmit} className="flex flex-wrap items-center gap-2">
-                            <div className="relative w-72 max-w-full">
+                        <form onSubmit={handleSearchSubmit} className="flex min-w-0 items-center gap-2">
+                            <div className="relative w-56 sm:w-72">
                                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                                 <input
                                     type="text"
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
                                     placeholder={`Search ${library.plural.toLowerCase()}...`}
-                                    className={`${controlClass} pl-9 pr-8`}
+                                    className={`${controlBaseClass} h-9 w-full pl-9 pr-8`}
                                 />
                                 {search && (
                                     <button
@@ -283,17 +320,17 @@ export default function LibrariesIndex({ library, items, filters }: Props) {
                             </div>
                             <button
                                 type="submit"
-                                className="inline-flex h-10 items-center gap-1.5 rounded-2xl bg-forest-700 px-4 text-xs font-semibold text-brand-50 transition hover:bg-forest-600 dark:bg-emerald-600 dark:text-white dark:hover:bg-emerald-500"
+                                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl bg-forest-700 px-3.5 text-xs font-semibold text-brand-50 transition hover:bg-forest-600 dark:bg-emerald-600 dark:text-white dark:hover:bg-emerald-500"
                             >
                                 Search
                             </button>
                         </form>
 
-                        <div className="flex flex-wrap items-center gap-2.5">
+                        <div className="flex shrink-0 items-center gap-2">
                             <select
                                 value={filters.status}
                                 onChange={(e) => navigateWithFilters(search, e.target.value, filters.per_page)}
-                                className={`${controlClass} h-9 w-auto px-3 text-xs`}
+                                className={`${controlBaseClass} h-9 w-auto shrink-0 whitespace-nowrap px-3 text-xs`}
                                 aria-label="Filter by status"
                             >
                                 <option value="all">All statuses</option>
@@ -304,7 +341,7 @@ export default function LibrariesIndex({ library, items, filters }: Props) {
                             <select
                                 value={filters.per_page}
                                 onChange={(e) => navigateWithFilters(search, filters.status, Number(e.target.value))}
-                                className={`${controlClass} h-9 w-auto px-2.5 text-xs`}
+                                className={`${controlBaseClass} h-9 w-auto shrink-0 whitespace-nowrap px-2.5 text-xs`}
                                 aria-label="Rows per page"
                             >
                                 {[10, 15, 25, 50].map((size) => (
@@ -314,7 +351,7 @@ export default function LibrariesIndex({ library, items, filters }: Props) {
                                 ))}
                             </select>
 
-                            <span className="rounded-full border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-800 dark:border-slate-700 dark:bg-slate-800 dark:text-cyan-300">
+                            <span className="shrink-0 whitespace-nowrap rounded-full border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-800 dark:border-slate-700 dark:bg-slate-800 dark:text-cyan-300">
                                 {items.total} {items.total === 1 ? 'record' : 'records'}
                             </span>
                         </div>
@@ -325,11 +362,68 @@ export default function LibrariesIndex({ library, items, filters }: Props) {
                         <table className="min-w-[760px] w-full border-collapse text-left text-sm">
                             <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-800/70 dark:text-slate-400">
                                 <tr>
-                                    {library.has_code && <th className="px-4 py-3">Code</th>}
-                                    <th className={library.has_code ? 'px-3 py-3' : 'px-4 py-3'}>Name</th>
-                                    <th className="px-3 py-3">Description</th>
-                                    <th className="px-3 py-3 text-center">Order</th>
-                                    <th className="px-3 py-3">Status</th>
+                                    {library.has_code && (
+                                        <th className="px-4 py-3">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleSort('code')}
+                                                className={`inline-flex items-center gap-1.5 uppercase transition hover:text-slate-800 dark:hover:text-slate-200 ${
+                                                    currentSort === 'code' ? 'text-forest-800 dark:text-cyan-300' : ''
+                                                }`}
+                                            >
+                                                <span>Code</span>
+                                                {renderSortIcon('code')}
+                                            </button>
+                                        </th>
+                                    )}
+                                    <th className={library.has_code ? 'px-3 py-3' : 'px-4 py-3'}>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleSort('name')}
+                                            className={`inline-flex items-center gap-1.5 uppercase transition hover:text-slate-800 dark:hover:text-slate-200 ${
+                                                currentSort === 'name' ? 'text-forest-800 dark:text-cyan-300' : ''
+                                            }`}
+                                        >
+                                            <span>Name</span>
+                                            {renderSortIcon('name')}
+                                        </button>
+                                    </th>
+                                    <th className="px-3 py-3">
+                                        <button
+                                            type="button"
+                                            onClick={() => handleSort('description')}
+                                            className={`inline-flex items-center gap-1.5 uppercase transition hover:text-slate-800 dark:hover:text-slate-200 ${
+                                                currentSort === 'description' ? 'text-forest-800 dark:text-cyan-300' : ''
+                                            }`}
+                                        >
+                                            <span>Description</span>
+                                            {renderSortIcon('description')}
+                                        </button>
+                                    </th>
+                                    <th className="px-3 py-3 text-center">
+                                        <button
+                                            type="button"
+                                            onClick={() => handleSort('sort_order')}
+                                            className={`inline-flex items-center justify-center gap-1.5 uppercase transition hover:text-slate-800 dark:hover:text-slate-200 ${
+                                                currentSort === 'sort_order' ? 'text-forest-800 dark:text-cyan-300' : ''
+                                            }`}
+                                        >
+                                            <span>Order</span>
+                                            {renderSortIcon('sort_order')}
+                                        </button>
+                                    </th>
+                                    <th className="px-3 py-3">
+                                        <button
+                                            type="button"
+                                            onClick={() => handleSort('is_active')}
+                                            className={`inline-flex items-center gap-1.5 uppercase transition hover:text-slate-800 dark:hover:text-slate-200 ${
+                                                currentSort === 'is_active' ? 'text-forest-800 dark:text-cyan-300' : ''
+                                            }`}
+                                        >
+                                            <span>Status</span>
+                                            {renderSortIcon('is_active')}
+                                        </button>
+                                    </th>
                                     <th className="px-4 py-3 text-right">Actions</th>
                                 </tr>
                             </thead>
