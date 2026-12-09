@@ -11,12 +11,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'position', 'department', 'office', 'contact_number', 'employee_id', 'employment_type', 'location', 'email', 'lib_user_level_id', 'password'])]
+#[Fillable(['name', 'position', 'department', 'office', 'contact_number', 'employee_id', 'employment_type', 'location', 'email', 'lib_user_level_id', 'is_approved', 'approved_at', 'approved_by', 'password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasUuids, Notifiable;
+
+    /**
+     * Administrator who approved this user account.
+     */
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'approved_by');
+    }
 
     /**
      * User access level assigned to this user.
@@ -70,6 +78,8 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'is_approved' => 'boolean',
+            'approved_at' => 'datetime',
             'password' => 'hashed',
         ];
     }

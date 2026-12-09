@@ -384,6 +384,26 @@ class PermitApplication extends Model
     }
 
     /**
+     * Determine whether this permit application has reached a completed status.
+     */
+    public function isCompleted(): bool
+    {
+        return str_starts_with(strtolower(trim((string) $this->status)), 'completed');
+    }
+
+    /**
+     * Determine whether the given user can modify this permit application.
+     */
+    public function canBeModifiedBy(?User $user): bool
+    {
+        if ($user?->isAdmin()) {
+            return true;
+        }
+
+        return ! $this->isCompleted();
+    }
+
+    /**
      * Ensure permit_application_sequences reflects manually assigned application numbers.
      */
     private function syncSequenceHighWaterMark(): void

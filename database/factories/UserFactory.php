@@ -31,6 +31,8 @@ class UserFactory extends Factory
             'lib_user_level_id' => fn () => LibUserLevel::query()
                 ->whereRaw('LOWER(name) = ?', ['staff'])
                 ->value('id'),
+            'is_approved' => true,
+            'approved_at' => now(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),

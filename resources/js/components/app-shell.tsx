@@ -1,5 +1,6 @@
 import { PropsWithChildren, ReactNode, useEffect, useMemo, useState } from 'react';
 import { Link, useForm, usePage } from '@inertiajs/react';
+import { FlashToaster } from '@/components/flash-toaster';
 import {
     BarChart3,
     Bell,
@@ -169,6 +170,7 @@ export function AppShell({ children, title, breadcrumbs }: AppShellProps) {
 
     return (
         <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200">
+            <FlashToaster />
             <div className="flex min-h-screen">
                 <aside
                     className={`fixed inset-y-0 left-0 z-40 flex transform flex-col border-r border-forest-900/20 dark:border-slate-800 bg-gradient-to-b from-forest-900 via-forest-800 to-slate-950 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 text-slate-100 dark:text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-all duration-300 lg:sticky lg:top-0 lg:h-screen ${mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
@@ -375,10 +377,18 @@ function SidebarNavItem({
         }`;
     const badgeClassName = item.badgeClass ?? 'bg-brand-100 dark:bg-cyan-900/60 text-brand-800 dark:text-cyan-200';
 
+    const isLogoutLink = normalizeUrl(item.href) === '/logout';
+
     return (
         <div className="group">
             {item.href && !hasChildren ? (
-                <Link href={item.href} title={collapsed ? item.label : undefined} className={rowClassName}>
+                <Link
+                    href={item.href}
+                    method={isLogoutLink ? 'post' : 'get'}
+                    as={isLogoutLink ? 'button' : 'a'}
+                    title={collapsed ? item.label : undefined}
+                    className={rowClassName}
+                >
                     <item.icon className="h-4 w-4" />
                     {!collapsed && (
                         <>

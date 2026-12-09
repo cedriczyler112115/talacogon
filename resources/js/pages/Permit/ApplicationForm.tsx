@@ -14,6 +14,7 @@ import {
     ListChecks,
     Lock,
     MapPin,
+    Pencil,
     Save,
     Trash2,
     Upload,
@@ -92,6 +93,7 @@ type Props = {
     currentStepInfo?: StepStatusInfo;
     trackMode?: boolean;
     canEdit?: boolean;
+    viewOnly?: boolean;
     fieldAuditMap?: Record<string, FieldAuditInfo>;
     stepAuditMap?: Record<string, StepAuditInfo>;
     auditLogs?: AuditLogEntry[];
@@ -124,6 +126,7 @@ export default function ApplicationForm({
     currentStepInfo,
     trackMode = false,
     canEdit = true,
+    viewOnly = false,
     fieldAuditMap = {},
     stepAuditMap = {},
     auditLogs = [],
@@ -134,9 +137,15 @@ export default function ApplicationForm({
     permitStatuses,
 }: Props) {
     const isEditing = application !== null;
-    const isReadOnlyView = Boolean(trackMode && !canEdit);
+    const [editingUnlocked, setEditingUnlocked] = useState(!viewOnly);
+    const isCompletedStatus = (application?.status ?? baseData.status).trim().toLowerCase().startsWith('completed');
+    const isReadOnlyView = Boolean(!canEdit || (trackMode && !canEdit) || (viewOnly && !editingUnlocked));
     const backHref = trackMode ? '/permit/track' : '/permit/filing';
     const [auditHistoryOpen, setAuditHistoryOpen] = useState(false);
+
+    useEffect(() => {
+        setEditingUnlocked(!viewOnly);
+    }, [viewOnly]);
     const activeInputClass = isReadOnlyView ? readOnlyInputClass : inputClass;
     const { errors: serverErrors, flash } = usePage<{
         errors: Record<string, string>;
@@ -1342,12 +1351,27 @@ export default function ApplicationForm({
                             </span>
                             {isReadOnlyView && (
                                 <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-300">
-                                    View-Only Mode (Admin required to edit)
+                                    {!canEdit && isCompletedStatus
+                                        ? 'Completed — Locked (Admin required to edit)'
+                                        : trackMode && !canEdit
+                                          ? 'View-Only Mode (Admin required to edit)'
+                                          : 'View-Only Mode'}
                                 </span>
                             )}
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
+                            {viewOnly && canEdit && !editingUnlocked && !trackMode && (
+                                <button
+                                    type="button"
+                                    onClick={() => setEditingUnlocked(true)}
+                                    className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-forest-700 px-3 text-xs font-semibold text-white transition hover:bg-forest-600 dark:bg-cyan-600 dark:hover:bg-cyan-500"
+                                >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                    Edit / Update
+                                </button>
+                            )}
+
                             {!isReadOnlyView && liveCurrentStep.name && baseData.status !== liveCurrentStep.name && (
                                 <button
                                     type="button"

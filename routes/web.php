@@ -10,13 +10,17 @@ use App\Http\Controllers\PermitFormController;
 use App\Http\Controllers\PermitLibraryController;
 use App\Http\Controllers\PermitTrackController;
 use App\Http\Controllers\PermitWizardController;
+use App\Http\Controllers\UserApprovalController;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\GisLocationTag;
 use App\Models\GisMapLayer;
 use App\Models\LibBarangay;
 use App\Models\LibCategory;
 use App\Models\LibStatus;
+use App\Models\LibUserLevel;
 use App\Models\SidebarMenuItem;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -37,6 +41,35 @@ Route::post('/login', function (LoginRequest $request) {
 
     return redirect()->intended('/dashboard');
 })->name('login.store');
+
+Route::post('/register', function (RegisterRequest $request) {
+    $validated = $request->validated();
+    $staffLevelId = LibUserLevel::query()
+        ->where('is_active', true)
+        ->whereRaw('LOWER(name) = ?', ['staff'])
+        ->value('id');
+
+    User::query()->create([
+        'name' => $validated['name'],
+        'email' => $validated['email'],
+        'position' => $validated['position'] ?? null,
+        'department' => $validated['department'] ?? null,
+        'office' => $validated['office'] ?? null,
+        'contact_number' => $validated['contact_number'] ?? null,
+        'employee_id' => $validated['employee_id'] ?? null,
+        'employment_type' => $validated['employment_type'] ?? null,
+        'location' => $validated['location'] ?? null,
+        'lib_user_level_id' => $staffLevelId,
+        'is_approved' => false,
+        'approved_at' => null,
+        'approved_by' => null,
+        'password' => $validated['password'],
+    ]);
+
+    return redirect()
+        ->route('login')
+        ->with('success', 'Registration submitted! Your account is pending administrator approval before you can sign in.');
+})->name('register.store');
 
 Route::post('/logout', function (Request $request) {
     Auth::guard('web')->logout();
@@ -277,6 +310,15 @@ Route::middleware('auth')->group(function () {
             ->name('access-level.index');
         Route::put('/access-level/{userLevel}', [AccessLevelController::class, 'update'])
             ->name('access-level.update');
+
+        Route::get('/users', [UserApprovalController::class, 'index'])
+            ->name('users.index');
+        Route::put('/users/{user}/approve', [UserApprovalController::class, 'approve'])
+            ->name('users.approve');
+        Route::put('/users/{user}/revoke', [UserApprovalController::class, 'revoke'])
+            ->name('users.revoke');
+        Route::delete('/users/{user}', [UserApprovalController::class, 'destroy'])
+            ->name('users.destroy');
     });
 
     Route::prefix('forms')->name('forms.')->group(function () {

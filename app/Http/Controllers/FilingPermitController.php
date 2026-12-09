@@ -240,7 +240,7 @@ class FilingPermitController extends Controller
     /**
      * Display the edit form for an existing permit application.
      */
-    public function edit(PermitApplication $permitApplication): Response
+    public function edit(Request $request, PermitApplication $permitApplication): Response
     {
         $permitApplication->load(['client', 'creator:id,name', 'files.uploader:id,name', 'audits']);
         $permitApplication->setAttribute('wizard_data', $this->mergedWizardDataWithFiles($permitApplication));
@@ -250,6 +250,8 @@ class FilingPermitController extends Controller
             'client' => $permitApplication->client,
             'application' => $permitApplication,
             'currentStepInfo' => $stepInfo,
+            'canEdit' => $permitApplication->canBeModifiedBy($request->user()),
+            'viewOnly' => $request->query('mode') === 'view',
             ...$this->auditTrailProps($permitApplication),
             ...$this->formLookupProps(),
         ]);
@@ -260,6 +262,12 @@ class FilingPermitController extends Controller
      */
     public function update(UpdatePermitApplicationRequest $request, PermitApplication $permitApplication): RedirectResponse
     {
+        abort_unless(
+            $permitApplication->canBeModifiedBy($request->user()),
+            403,
+            'Completed permit applications can only be modified by an administrator.',
+        );
+
         $permitApplication->loadMissing('files');
         $beforeBase = $this->snapshotBaseFields($permitApplication);
         $beforeWizard = $this->mergedWizardDataWithFiles($permitApplication);
@@ -300,6 +308,12 @@ class FilingPermitController extends Controller
         UpdatePermitApplicationDetailsRequest $request,
         PermitApplication $permitApplication,
     ): RedirectResponse {
+        abort_unless(
+            $permitApplication->canBeModifiedBy($request->user()),
+            403,
+            'Completed permit applications can only be modified by an administrator.',
+        );
+
         $permitApplication->loadMissing('files');
         $beforeBase = $this->snapshotBaseFields($permitApplication);
         $attributes = Arr::except($request->validated(), ['wizard_data', 'wizard_files', 'wizard_removed_files']);
@@ -327,6 +341,12 @@ class FilingPermitController extends Controller
         PermitApplication $permitApplication,
         PermitWizardStep $step,
     ): RedirectResponse {
+        abort_unless(
+            $permitApplication->canBeModifiedBy($request->user()),
+            403,
+            'Completed permit applications can only be modified by an administrator.',
+        );
+
         $step->loadMissing('permitType');
         abort_unless($step->permitType?->name === $permitApplication->permit_type, 404);
 
@@ -363,6 +383,12 @@ class FilingPermitController extends Controller
      */
     public function release(Request $request, PermitApplication $permitApplication): RedirectResponse
     {
+        abort_unless(
+            $permitApplication->canBeModifiedBy($request->user()),
+            403,
+            'Completed permit applications can only be modified by an administrator.',
+        );
+
         $permitApplication->loadMissing('files');
         $stepInfo = $permitApplication->resolveCurrentStep();
 
@@ -380,8 +406,14 @@ class FilingPermitController extends Controller
     /**
      * Delete a permit application and its stored files and redirect to Filing Permit.
      */
-    public function destroy(PermitApplication $permitApplication): RedirectResponse
+    public function destroy(Request $request, PermitApplication $permitApplication): RedirectResponse
     {
+        abort_unless(
+            $permitApplication->canBeModifiedBy($request->user()),
+            403,
+            'Completed permit applications can only be modified by an administrator.',
+        );
+
         $applicationNumber = $permitApplication->application_number;
         $permitApplication->load('files');
 

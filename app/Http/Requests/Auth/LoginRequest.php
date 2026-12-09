@@ -36,6 +36,15 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        if (! Auth::user()?->is_approved) {
+            Auth::logout();
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => 'Your account is pending administrator approval. Please wait for an administrator to approve your registration.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

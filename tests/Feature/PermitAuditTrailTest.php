@@ -300,5 +300,54 @@ class PermitAuditTrailTest extends TestCase
             'field_key' => 'status',
             'new_value' => 'Completed - Permit Released',
         ]);
+
+        // Once completed, non-admin sees read-only edit page and cannot modify details, steps, or delete
+        $this->actingAs($staff)
+            ->get("/permit/filing/applications/{$application->id}/edit")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('canEdit', false));
+
+        $this->actingAs($staff)
+            ->put("/permit/filing/applications/{$application->id}/details", [
+                'permit_type' => $application->permit_type,
+                'status' => 'On-Process',
+                'construction_barangay' => $application->construction_barangay,
+                'construction_city_municipality' => $application->construction_city_municipality,
+                'construction_province' => $application->construction_province,
+                'construction_latitude' => $application->construction_latitude,
+                'construction_longitude' => $application->construction_longitude,
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($staff)
+            ->put("/permit/filing/applications/{$application->id}/steps/{$step1->id}", [
+                'wizard_data' => ['clearance_number' => 'TAMPERED'],
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($staff)
+            ->delete("/permit/filing/applications/{$application->id}")
+            ->assertForbidden();
+
+        // Admin can still edit and update a completed application
+        $this->actingAs($admin)
+            ->get("/permit/filing/applications/{$application->id}/edit")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('canEdit', true));
+
+        $this->actingAs($admin)
+            ->put("/permit/filing/applications/{$application->id}/details", [
+                'permit_type' => $application->permit_type,
+                'project_title' => 'Admin Post-Completion Update',
+                'status' => 'Completed - Permit Released',
+                'construction_barangay' => $application->construction_barangay,
+                'construction_city_municipality' => $application->construction_city_municipality,
+                'construction_province' => $application->construction_province,
+                'construction_latitude' => $application->construction_latitude,
+                'construction_longitude' => $application->construction_longitude,
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('Admin Post-Completion Update', $application->fresh()->project_title);
     }
 }

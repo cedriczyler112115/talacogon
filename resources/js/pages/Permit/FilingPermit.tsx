@@ -96,6 +96,11 @@ type Props = {
 };
 
 type SharedPageProps = {
+    auth?: {
+        user?: {
+            is_admin?: boolean;
+        } | null;
+    };
     flash?: {
         success?: string | null;
         error?: string | null;
@@ -122,6 +127,7 @@ function formatFullName(client: PermitClientRecord): string {
 
 export default function FilingPermit({ clients, applications, statusColors = {}, filters }: Props) {
     const { props } = usePage<SharedPageProps>();
+    const isAdmin = Boolean(props.auth?.user?.is_admin);
     const [clientModalOpen, setClientModalOpen] = useState(Boolean(filters.search));
     const [search, setSearch] = useState(filters.search ?? '');
     const [appSearch, setAppSearch] = useState(filters.app_search ?? '');
@@ -488,34 +494,44 @@ export default function FilingPermit({ clients, applications, statusColors = {},
                                                     </div>
                                                 </td>
                                                 <td className="px-4 py-3">
-                                                    <div className="flex items-center justify-end gap-1.5">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => openViewModal(application)}
-                                                            className="inline-flex h-8 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                                                            title="View application"
-                                                        >
-                                                            <Eye className="h-3.5 w-3.5" />
-                                                            View
-                                                        </button>
-                                                        <Link
-                                                            href={`/permit/filing/applications/${application.id}/edit`}
-                                                            className="inline-flex h-8 items-center gap-1 rounded-xl border border-forest-200 bg-forest-50 px-2.5 text-xs font-medium text-forest-800 transition hover:bg-forest-100 dark:border-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-300 dark:hover:bg-cyan-900/60"
-                                                            title="Edit application"
-                                                        >
-                                                            <Pencil className="h-3.5 w-3.5" />
-                                                            Edit
-                                                        </Link>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setDeletingApplication(application)}
-                                                            className="inline-flex h-8 items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-2.5 text-xs font-medium text-rose-700 transition hover:bg-rose-100 dark:border-rose-900/70 dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-900/60"
-                                                            title="Delete application"
-                                                        >
-                                                            <Trash2 className="h-3.5 w-3.5" />
-                                                            Delete
-                                                        </button>
-                                                    </div>
+                                                    {(() => {
+                                                        const isCompleted = application.status.trim().toLowerCase().startsWith('completed');
+                                                        const canModifyRow = isAdmin || !isCompleted;
+
+                                                        return (
+                                                            <div className="flex items-center justify-end gap-1.5">
+                                                                <Link
+                                                                    href={`/permit/filing/applications/${application.id}/edit?mode=view`}
+                                                                    className="inline-flex h-8 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                                                                    title="View application"
+                                                                >
+                                                                    <Eye className="h-3.5 w-3.5" />
+                                                                    View
+                                                                </Link>
+                                                                {canModifyRow && (
+                                                                    <>
+                                                                        <Link
+                                                                            href={`/permit/filing/applications/${application.id}/edit`}
+                                                                            className="inline-flex h-8 items-center gap-1 rounded-xl border border-forest-200 bg-forest-50 px-2.5 text-xs font-medium text-forest-800 transition hover:bg-forest-100 dark:border-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-300 dark:hover:bg-cyan-900/60"
+                                                                            title="Edit application"
+                                                                        >
+                                                                            <Pencil className="h-3.5 w-3.5" />
+                                                                            Edit
+                                                                        </Link>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => setDeletingApplication(application)}
+                                                                            className="inline-flex h-8 items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-2.5 text-xs font-medium text-rose-700 transition hover:bg-rose-100 dark:border-rose-900/70 dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-900/60"
+                                                                            title="Delete application"
+                                                                        >
+                                                                            <Trash2 className="h-3.5 w-3.5" />
+                                                                            Delete
+                                                                        </button>
+                                                                    </>
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    })()}
                                                 </td>
                                             </tr>
                                         );
