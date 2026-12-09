@@ -6,6 +6,30 @@ import UTIF from 'utif';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
+let resolvedWorkerPromise: Promise<void> | null = null;
+
+function ensurePdfWorkerConfigured(): Promise<void> {
+    if (resolvedWorkerPromise) {
+        return resolvedWorkerPromise;
+    }
+
+    resolvedWorkerPromise = (async () => {
+        try {
+            const response = await fetch(pdfWorkerUrl, { credentials: 'same-origin' });
+            if (response.ok) {
+                const scriptText = await response.text();
+                const blob = new Blob([scriptText], { type: 'text/javascript' });
+                pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(blob);
+            }
+        } catch {
+            // Fall back to the direct Vite asset URL if blob creation fails.
+            pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+        }
+    })();
+
+    return resolvedWorkerPromise;
+}
+
 export type PreviewableFileKind = 'image' | 'tiff' | 'pdf' | 'other';
 
 export type FilePreviewPayload = {
@@ -159,13 +183,25 @@ function usePdfThumbnailUrl(url?: string, enabled = true): { thumbUrl: string | 
 
         (async () => {
             try {
-                loadingTask = pdfjsLib.getDocument({ url });
+                await ensurePdfWorkerConfigured();
+
+                const response = await fetch(url, { credentials: 'same-origin' });
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const pdfBytes = await response.arrayBuffer();
+                loadingTask = pdfjsLib.getDocument({
+                    data: pdfBytes,
+                    disableRange: true,
+                    disableStream: true,
+                });
                 const pdf = await loadingTask.promise;
                 const page = await pdf.getPage(1);
 
                 const baseViewport = page.getViewport({ scale: 1 });
-                const targetWidth = 180;
-                const scale = baseViewport.width > 0 ? targetWidth / baseViewport.width : 0.4;
+                const targetWidth = 420;
+                const scale = baseViewport.width > 0 ? targetWidth / baseViewport.width : 0.6;
                 const viewport = page.getViewport({ scale });
 
                 const canvas = document.createElement('canvas');
