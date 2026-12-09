@@ -9,12 +9,15 @@ import {
     Copy,
     FileCheck2,
     FileText,
+    History,
     ListChecks,
+    Lock,
     MapPin,
     Save,
     Trash2,
     Upload,
     UserCheck,
+    UserRound,
 } from 'lucide-react';
 import { FormEventHandler, ReactNode, useEffect, useMemo, useState } from 'react';
 import { AppShell } from '@/components/app-shell';
@@ -54,12 +57,42 @@ type PermitStatusOption = {
     color?: string | null;
 };
 
+type FieldAuditInfo = {
+    user_name: string;
+    action: string;
+    updated_at?: string | null;
+    old_value?: string | null;
+    new_value?: string | null;
+};
+
+type StepAuditInfo = {
+    user_name: string;
+    action: string;
+    updated_at?: string | null;
+};
+
+type AuditLogEntry = {
+    id: number;
+    user_name: string;
+    step_id?: number | null;
+    step_title?: string | null;
+    field_key: string;
+    field_label: string;
+    action: string;
+    old_value?: string | null;
+    new_value?: string | null;
+    created_at?: string | null;
+};
+
 type Props = {
     client: PermitClientRecord;
     application: PermitApplicationRow | null;
     currentStepInfo?: StepStatusInfo;
     trackMode?: boolean;
     canEdit?: boolean;
+    fieldAuditMap?: Record<string, FieldAuditInfo>;
+    stepAuditMap?: Record<string, StepAuditInfo>;
+    auditLogs?: AuditLogEntry[];
     barangays: BarangayGeoOption[];
     permitTypes: PermitTypeOption[];
     scopeOfWorks: LookupOption[];
@@ -89,6 +122,9 @@ export default function ApplicationForm({
     currentStepInfo,
     trackMode = false,
     canEdit = true,
+    fieldAuditMap = {},
+    stepAuditMap = {},
+    auditLogs = [],
     barangays,
     permitTypes,
     scopeOfWorks,
@@ -98,6 +134,7 @@ export default function ApplicationForm({
     const isEditing = application !== null;
     const isReadOnlyView = Boolean(trackMode && !canEdit);
     const backHref = trackMode ? '/permit/track' : '/permit/filing';
+    const [auditHistoryOpen, setAuditHistoryOpen] = useState(false);
     const activeInputClass = isReadOnlyView ? readOnlyInputClass : inputClass;
     const { errors: serverErrors, flash } = usePage<{
         errors: Record<string, string>;
@@ -108,6 +145,8 @@ export default function ApplicationForm({
     const [expandedStepIndex, setExpandedStepIndex] = useState<number | null>(currentStepInfo?.index ?? 0);
     const [stepOneCollapsed, setStepOneCollapsed] = useState(false);
     const [processing, setProcessing] = useState(false);
+    const [savingDetails, setSavingDetails] = useState(false);
+    const [savingStepId, setSavingStepId] = useState<number | null>(null);
     const [stepErrors, setStepErrors] = useState<Record<string, string>>({});
 
     const [baseData, setBaseData] = useState({
@@ -307,7 +346,63 @@ export default function ApplicationForm({
         }
     };
 
+    const isStepSavedComplete = (stepIndex: number): boolean => {
+        const step = dynamicSteps[stepIndex];
+        if (!step) {
+            return true;
+        }
+
+        const savedWizard = (application?.wizard_data ?? {}) as Record<string, unknown>;
+
+        for (const field of step.fields) {
+            if (!field.is_required) {
+                continue;
+            }
+
+            const savedValue = savedWizard[field.field_key];
+
+            if (field.field_type === 'file') {
+                const fileObj = (typeof savedValue === 'object' && savedValue !== null ? savedValue : null) as WizardFileValue | null;
+                if (!fileObj?.path && !fileObj?.url) {
+                    return false;
+                }
+                continue;
+            }
+
+            if (field.field_type === 'checkbox') {
+                if (savedValue !== true && savedValue !== '1' && savedValue !== 1) {
+                    return false;
+                }
+                continue;
+            }
+
+            if (savedValue === null || savedValue === undefined || String(savedValue).trim() === '') {
+                return false;
+            }
+        }
+
+        return true;
+    };
+
+    const unlockedUpToIndex = useMemo(() => {
+        if (!isEditing || totalSteps === 0) {
+            return 0;
+        }
+
+        let maxUnlocked = 0;
+        while (maxUnlocked < totalSteps - 1 && isStepSavedComplete(maxUnlocked)) {
+            maxUnlocked++;
+        }
+
+        return maxUnlocked;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isEditing, totalSteps, application?.wizard_data, dynamicSteps]);
+
     const handleStepHeaderClick = (targetIndex: number) => {
+        if (isEditing && targetIndex > unlockedUpToIndex) {
+            return;
+        }
+
         if (isEditing && expandedStepIndex === targetIndex) {
             setExpandedStepIndex(null);
             return;
@@ -378,6 +473,99 @@ export default function ApplicationForm({
             completed: Object.keys(validateBaseFields()).length === 0,
         };
     })();
+
+    const handleSaveDetails = () => {
+        if (!application || isReadOnlyView || savingDetails) {
+            return;
+        }
+
+        const baseErrors = validateBaseFields();
+        if (Object.keys(baseErrors).length > 0) {
+            setStepOneCollapsed(false);
+            setStepErrors(baseErrors);
+            return;
+        }
+
+        setStepErrors({});
+        const targetUrl = trackMode
+            ? `/permit/track/${application.id}/details`
+            : `/permit/filing/applications/${application.id}/details`;
+
+        router.put(targetUrl, baseData, {
+            preserveScroll: true,
+            onStart: () => setSavingDetails(true),
+            onFinish: () => setSavingDetails(false),
+        });
+    };
+
+    const handleSaveStep = (stepIndex: number, step: WizardStepItem) => {
+        if (!application || isReadOnlyView || savingStepId !== null) {
+            return;
+        }
+
+        const errs = validateStepAt(stepIndex);
+        if (Object.keys(errs).length > 0) {
+            setStepErrors(errs);
+            return;
+        }
+
+        setStepErrors({});
+        const payload = new FormData();
+        payload.append('_method', 'put');
+
+        step.fields.forEach((field) => {
+            const key = field.field_key;
+
+            if (field.field_type === 'file') {
+                const file = wizardFiles[key];
+                if (file instanceof File) {
+                    payload.append(`wizard_files[${key}]`, file);
+                }
+                if (wizardRemovedFiles[key]) {
+                    payload.append(`wizard_removed_files[${key}]`, '1');
+                }
+                return;
+            }
+
+            if (field.field_type === 'checkbox') {
+                payload.append(`wizard_data[${key}]`, wizardData[key] ? '1' : '0');
+                return;
+            }
+
+            const rawValue = wizardData[key];
+            if (rawValue !== undefined && rawValue !== null) {
+                payload.append(`wizard_data[${key}]`, String(rawValue));
+            }
+        });
+
+        const targetUrl = trackMode
+            ? `/permit/track/${application.id}/steps/${step.id}`
+            : `/permit/filing/applications/${application.id}/steps/${step.id}`;
+
+        router.post(targetUrl, payload, {
+            forceFormData: true,
+            preserveScroll: true,
+            onStart: () => setSavingStepId(step.id),
+            onSuccess: () => {
+                const stepKeys = step.fields.map((f) => f.field_key);
+                setWizardFiles((prev) => {
+                    const next = { ...prev };
+                    stepKeys.forEach((k) => delete next[k]);
+                    return next;
+                });
+                setWizardRemovedFiles((prev) => {
+                    const next = { ...prev };
+                    stepKeys.forEach((k) => delete next[k]);
+                    return next;
+                });
+                if (stepIndex + 1 < totalSteps) {
+                    setActiveStepIndex(stepIndex + 1);
+                    setExpandedStepIndex(stepIndex + 1);
+                }
+            },
+            onFinish: () => setSavingStepId(null),
+        });
+    };
 
     const handleSubmit: FormEventHandler = (event) => {
         event.preventDefault();
@@ -631,11 +819,22 @@ export default function ApplicationForm({
                             </div>
                         </div>
 
-                        <ChevronDown
-                            className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200 ${
-                                isExpanded ? 'rotate-180' : ''
-                            }`}
-                        />
+                        <div className="flex shrink-0 items-center gap-2">
+                            {stepAuditMap.base && (
+                                <span
+                                    title={`Last updated by ${stepAuditMap.base.user_name}${stepAuditMap.base.updated_at ? ` on ${stepAuditMap.base.updated_at}` : ''}`}
+                                    className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                                >
+                                    <UserRound className="h-3 w-3 text-forest-700 dark:text-cyan-400" />
+                                    <span className="max-w-[110px] truncate">{stepAuditMap.base.user_name}</span>
+                                </span>
+                            )}
+                            <ChevronDown
+                                className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200 ${
+                                    isExpanded ? 'rotate-180' : ''
+                                }`}
+                            />
+                        </div>
                     </button>
                 ) : (
                     <div className="flex items-center justify-between gap-2.5 bg-white px-4 py-3.5 dark:bg-slate-900">
@@ -670,7 +869,7 @@ export default function ApplicationForm({
                             </div>
 
                             <div className="grid gap-3">
-                                <Field label="Project Title" error={mergedErrors.project_title}>
+                                <Field label="Project Title" error={mergedErrors.project_title} audit={fieldAuditMap.project_title}>
                                     <input
                                         type="text"
                                         name="project_title"
@@ -682,7 +881,7 @@ export default function ApplicationForm({
                                     />
                                 </Field>
 
-                                <Field label="Permit Type" required error={mergedErrors.permit_type}>
+                                <Field label="Permit Type" required error={mergedErrors.permit_type} audit={fieldAuditMap.permit_type}>
                                     <select
                                         name="permit_type"
                                         value={baseData.permit_type}
@@ -697,7 +896,7 @@ export default function ApplicationForm({
                                 </Field>
 
                                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-                                    <Field label="Scope of Work" error={mergedErrors.scope_of_work}>
+                                    <Field label="Scope of Work" error={mergedErrors.scope_of_work} audit={fieldAuditMap.scope_of_work}>
                                         <select
                                             name="scope_of_work"
                                             value={baseData.scope_of_work}
@@ -710,7 +909,7 @@ export default function ApplicationForm({
                                         </select>
                                     </Field>
 
-                                    <Field label="Occupancy Type" error={mergedErrors.occupancy_type}>
+                                    <Field label="Occupancy Type" error={mergedErrors.occupancy_type} audit={fieldAuditMap.occupancy_type}>
                                         <select
                                             name="occupancy_type"
                                             value={baseData.occupancy_type}
@@ -725,7 +924,7 @@ export default function ApplicationForm({
                                 </div>
 
                                 {isEditing && (
-                                    <Field label="Status" required error={mergedErrors.status}>
+                                    <Field label="Status" required error={mergedErrors.status} audit={fieldAuditMap.status}>
                                         <select
                                             name="status"
                                             value={baseData.status}
@@ -771,7 +970,7 @@ export default function ApplicationForm({
                             </div>
 
                             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-                                <Field label="Lot No." error={mergedErrors.lot_no}>
+                                <Field label="Lot No." error={mergedErrors.lot_no} audit={fieldAuditMap.lot_no}>
                                     <input
                                         type="text"
                                         name="lot_no"
@@ -783,7 +982,7 @@ export default function ApplicationForm({
                                     />
                                 </Field>
 
-                                <Field label="Blk No." error={mergedErrors.blk_no}>
+                                <Field label="Blk No." error={mergedErrors.blk_no} audit={fieldAuditMap.blk_no}>
                                     <input
                                         type="text"
                                         name="blk_no"
@@ -795,7 +994,7 @@ export default function ApplicationForm({
                                     />
                                 </Field>
 
-                                <Field label="TCT No." error={mergedErrors.tct_no}>
+                                <Field label="TCT No." error={mergedErrors.tct_no} audit={fieldAuditMap.tct_no}>
                                     <input
                                         type="text"
                                         name="tct_no"
@@ -807,7 +1006,7 @@ export default function ApplicationForm({
                                     />
                                 </Field>
 
-                                <Field label="Current Tax Dec No." error={mergedErrors.tax_dec_no}>
+                                <Field label="Current Tax Dec No." error={mergedErrors.tax_dec_no} audit={fieldAuditMap.tax_dec_no}>
                                     <input
                                         type="text"
                                         name="tax_dec_no"
@@ -821,7 +1020,7 @@ export default function ApplicationForm({
                             </div>
 
                             <div className="grid gap-3">
-                                <Field label="Street" error={mergedErrors.construction_street}>
+                                <Field label="Street" error={mergedErrors.construction_street} audit={fieldAuditMap.construction_street}>
                                     <input
                                         type="text"
                                         name="construction_street"
@@ -833,7 +1032,7 @@ export default function ApplicationForm({
                                     />
                                 </Field>
 
-                                <Field label="Barangay" required error={mergedErrors.construction_barangay}>
+                                <Field label="Barangay" required error={mergedErrors.construction_barangay} audit={fieldAuditMap.construction_barangay}>
                                     <input
                                         type="text"
                                         name="construction_barangay"
@@ -872,7 +1071,7 @@ export default function ApplicationForm({
                                 </div>
 
                                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-                                    <Field label="Latitude (Geotag)" required error={mergedErrors.construction_latitude}>
+                                    <Field label="Latitude (Geotag)" required error={mergedErrors.construction_latitude} audit={fieldAuditMap.construction_latitude}>
                                         <input
                                             type="number"
                                             step="any"
@@ -886,7 +1085,7 @@ export default function ApplicationForm({
                                         />
                                     </Field>
 
-                                    <Field label="Longitude (Geotag)" required error={mergedErrors.construction_longitude}>
+                                    <Field label="Longitude (Geotag)" required error={mergedErrors.construction_longitude} audit={fieldAuditMap.construction_longitude}>
                                         <input
                                             type="number"
                                             step="any"
@@ -945,6 +1144,20 @@ export default function ApplicationForm({
                                 onCoordinatesChange={handleMapCoordinatesChange}
                             />
                         </div>
+
+                        {isEditing && !isReadOnlyView && (
+                            <div className="flex justify-end pt-1">
+                                <button
+                                    type="button"
+                                    disabled={savingDetails}
+                                    onClick={handleSaveDetails}
+                                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-forest-700 px-4 text-sm font-semibold text-brand-50 shadow-xs transition hover:bg-forest-600 disabled:opacity-50 dark:bg-emerald-600 dark:text-white dark:hover:bg-emerald-500"
+                                >
+                                    <Save className="h-4 w-4" />
+                                    {savingDetails ? 'Updating Application...' : 'Update Application'}
+                                </button>
+                            </div>
+                        )}
                     </div>
                 )}
             </div>
@@ -972,6 +1185,7 @@ export default function ApplicationForm({
                             selectedFile={wizardFiles[field.field_key] ?? null}
                             removedExistingFile={Boolean(wizardRemovedFiles[field.field_key])}
                             readOnly={isReadOnlyView}
+                            audit={fieldAuditMap[field.field_key]}
                             error={
                                 field.field_type === 'file'
                                     ? mergedErrors[`wizard_files.${field.field_key}`]
@@ -1162,44 +1376,56 @@ export default function ApplicationForm({
                                 ) : (
                                     <div className="space-y-3">
                                     {allStepsMeta.map((meta) => {
-                                        const isExpanded = expandedStepIndex === meta.index;
+                                        const isLocked = meta.index > unlockedUpToIndex;
+                                        const isExpanded = !isLocked && expandedStepIndex === meta.index;
+                                        const isSavedComplete = isStepSavedComplete(meta.index);
                                         const isCurrentClientStep =
-                                            meta.index === liveCurrentStep.index && !liveCurrentStep.completed;
-                                        const isStepComplete = Object.keys(validateStepAt(meta.index)).length === 0;
+                                            !isLocked && meta.index === liveCurrentStep.index && !liveCurrentStep.completed;
+                                        const isStepComplete = isSavedComplete && Object.keys(validateStepAt(meta.index)).length === 0;
                                         const isLastAccordionStep = meta.index === totalSteps - 1;
+                                        const stepAudit = stepAuditMap[String(meta.step.id)];
 
                                         return (
                                             <div
                                                 key={meta.index}
                                                 className={`overflow-hidden rounded-2xl border transition ${
-                                                    isCurrentClientStep
-                                                        ? 'border-forest-600 bg-white ring-2 ring-forest-200 dark:border-cyan-500 dark:bg-slate-900 dark:ring-cyan-900/60'
-                                                        : isExpanded
-                                                          ? 'border-slate-300 bg-white shadow-xs dark:border-slate-700 dark:bg-slate-900'
-                                                          : 'border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-950/40'
+                                                    isLocked
+                                                        ? 'border-slate-200 bg-slate-100/80 opacity-75 dark:border-slate-800 dark:bg-slate-950/30'
+                                                        : isCurrentClientStep
+                                                          ? 'border-forest-600 bg-white ring-2 ring-forest-200 dark:border-cyan-500 dark:bg-slate-900 dark:ring-cyan-900/60'
+                                                          : isExpanded
+                                                            ? 'border-slate-300 bg-white shadow-xs dark:border-slate-700 dark:bg-slate-900'
+                                                            : 'border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-950/40'
                                                 }`}
                                             >
                                                 <button
                                                     type="button"
+                                                    disabled={isLocked}
                                                     onClick={() => handleStepHeaderClick(meta.index)}
                                                     aria-expanded={isExpanded}
                                                     className={`flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition ${
-                                                        isCurrentClientStep
-                                                            ? 'bg-forest-50/90 dark:bg-cyan-950/40'
-                                                            : 'hover:bg-slate-100/70 dark:hover:bg-slate-800/40'
+                                                        isLocked
+                                                            ? 'cursor-not-allowed'
+                                                            : isCurrentClientStep
+                                                              ? 'bg-forest-50/90 dark:bg-cyan-950/40'
+                                                              : 'hover:bg-slate-100/70 dark:hover:bg-slate-800/40'
                                                     }`}
                                                 >
                                                     <div className="flex items-center gap-3">
                                                         <span
                                                             className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-bold ${
-                                                                isCurrentClientStep
-                                                                    ? 'bg-forest-700 text-white dark:bg-cyan-600'
-                                                                    : isStepComplete
-                                                                      ? 'bg-emerald-600 text-white'
-                                                                      : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                                                                isLocked
+                                                                    ? 'bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                                                                    : isCurrentClientStep
+                                                                      ? 'bg-forest-700 text-white dark:bg-cyan-600'
+                                                                      : isStepComplete
+                                                                        ? 'bg-emerald-600 text-white'
+                                                                        : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                                                             }`}
                                                         >
-                                                            {isStepComplete && !isCurrentClientStep ? (
+                                                            {isLocked ? (
+                                                                <Lock className="h-3.5 w-3.5" />
+                                                            ) : isStepComplete && !isCurrentClientStep ? (
                                                                 <Check className="h-4 w-4" />
                                                             ) : (
                                                                 meta.number
@@ -1210,7 +1436,12 @@ export default function ApplicationForm({
                                                                 <span className="text-sm font-semibold text-slate-950 dark:text-slate-100">
                                                                     Step {meta.number}: {meta.title}
                                                                 </span>
-                                                                {isCurrentClientStep ? (
+                                                                {isLocked ? (
+                                                                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                                                                        <Lock className="h-2.5 w-2.5" />
+                                                                        Locked
+                                                                    </span>
+                                                                ) : isCurrentClientStep ? (
                                                                     <span className="inline-flex rounded-full bg-forest-700 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white dark:bg-cyan-600">
                                                                         Current Step
                                                                     </span>
@@ -1232,56 +1463,79 @@ export default function ApplicationForm({
                                                         </div>
                                                     </div>
 
-                                                    <ChevronDown
-                                                        className={`h-4.5 w-4.5 shrink-0 text-slate-500 transition-transform duration-200 ${
-                                                            isExpanded ? 'rotate-180' : ''
-                                                        }`}
-                                                    />
+                                                    <div className="flex shrink-0 items-center gap-2">
+                                                        {stepAudit && (
+                                                            <span
+                                                                title={`Last updated by ${stepAudit.user_name}${stepAudit.updated_at ? ` on ${stepAudit.updated_at}` : ''}`}
+                                                                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 shadow-2xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                                                            >
+                                                                <UserRound className="h-3 w-3 text-forest-700 dark:text-cyan-400" />
+                                                                <span className="max-w-[140px] truncate">{stepAudit.user_name}</span>
+                                                            </span>
+                                                        )}
+                                                        <ChevronDown
+                                                            className={`h-4.5 w-4.5 shrink-0 text-slate-500 transition-transform duration-200 ${
+                                                                isExpanded ? 'rotate-180' : ''
+                                                            }`}
+                                                        />
+                                                    </div>
                                                 </button>
 
                                                 {isExpanded && (
                                                     <div className="space-y-4 border-t border-slate-200 p-4 dark:border-slate-800">
                                                         {renderDynamicStep(meta.step, meta.number)}
 
-                                                        {totalSteps > 1 && (
-                                                            <div className="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
-                                                                <div>
-                                                                    {meta.index > 0 && (
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() => {
-                                                                                setStepErrors({});
-                                                                                setActiveStepIndex(meta.index - 1);
-                                                                                setExpandedStepIndex(meta.index - 1);
-                                                                            }}
-                                                                            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                                                                        >
-                                                                            <ArrowLeft className="h-3.5 w-3.5" />
-                                                                            Previous Step
-                                                                        </button>
-                                                                    )}
-                                                                </div>
-                                                                {!isLastAccordionStep && (
+                                                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                                                            <div>
+                                                                {totalSteps > 1 && meta.index > 0 && (
                                                                     <button
                                                                         type="button"
                                                                         onClick={() => {
-                                                                            const errs = validateStepAt(meta.index);
-                                                                            if (Object.keys(errs).length > 0) {
-                                                                                setStepErrors(errs);
-                                                                                return;
-                                                                            }
+                                                                            setStepErrors({});
+                                                                            setActiveStepIndex(meta.index - 1);
+                                                                            setExpandedStepIndex(meta.index - 1);
+                                                                        }}
+                                                                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                                                                    >
+                                                                        <ArrowLeft className="h-3.5 w-3.5" />
+                                                                        Previous Step
+                                                                    </button>
+                                                                )}
+                                                            </div>
+
+                                                            <div className="flex items-center gap-2">
+                                                                {!isReadOnlyView && (
+                                                                    <button
+                                                                        type="button"
+                                                                        disabled={savingStepId === meta.step.id}
+                                                                        onClick={() => handleSaveStep(meta.index, meta.step)}
+                                                                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-forest-700 px-4 text-xs font-semibold text-brand-50 shadow-xs transition hover:bg-forest-600 disabled:opacity-50 dark:bg-emerald-600 dark:text-white dark:hover:bg-emerald-500"
+                                                                    >
+                                                                        <Save className="h-3.5 w-3.5" />
+                                                                        {savingStepId === meta.step.id
+                                                                            ? 'Saving Step...'
+                                                                            : !isLastAccordionStep && meta.index + 1 > unlockedUpToIndex
+                                                                              ? 'Save & Unlock Next Step'
+                                                                              : 'Save Step'}
+                                                                    </button>
+                                                                )}
+
+                                                                {!isLastAccordionStep && meta.index + 1 <= unlockedUpToIndex && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => {
                                                                             setStepErrors({});
                                                                             setActiveStepIndex(meta.index + 1);
                                                                             setExpandedStepIndex(meta.index + 1);
                                                                         }}
-                                                                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-forest-700 px-3.5 text-xs font-semibold text-brand-50 hover:bg-forest-600 dark:bg-emerald-600 dark:text-white"
+                                                                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                                                                     >
                                                                         Next Step
                                                                         <ArrowRight className="h-3.5 w-3.5" />
                                                                     </button>
                                                                 )}
                                                             </div>
-                                                        )}
+                                                        </div>
                                                     </div>
                                                 )}
                                             </div>
@@ -1301,6 +1555,90 @@ export default function ApplicationForm({
                         <div className="w-full space-y-4">
                             {renderOwnerProfileCard()}
                             {renderApplicationAndLocationSidebarCard()}
+                        </div>
+                    )}
+
+                    {isEditing && (
+                        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                            <button
+                                type="button"
+                                onClick={() => setAuditHistoryOpen((prev) => !prev)}
+                                aria-expanded={auditHistoryOpen}
+                                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                            >
+                                <div className="flex items-center gap-2.5">
+                                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-forest-700 dark:bg-slate-800 dark:text-cyan-400">
+                                        <History className="h-4 w-4" />
+                                    </span>
+                                    <div>
+                                        <span className="text-sm font-semibold text-slate-950 dark:text-slate-100">
+                                            Audit Trail History
+                                        </span>
+                                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                                            {auditLogs.length} recorded {auditLogs.length === 1 ? 'change' : 'changes'} (uploads, updates, and removals)
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <ChevronDown
+                                    className={`h-4 w-4 text-slate-500 transition-transform duration-200 ${
+                                        auditHistoryOpen ? 'rotate-180' : ''
+                                    }`}
+                                />
+                            </button>
+
+                            {auditHistoryOpen && (
+                                <div className="border-t border-slate-200 dark:border-slate-800">
+                                    {auditLogs.length === 0 ? (
+                                        <p className="px-4 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                                            No audit trail records recorded yet.
+                                        </p>
+                                    ) : (
+                                        <div className="max-h-72 overflow-x-auto overflow-y-auto">
+                                            <table className="min-w-[680px] w-full border-collapse text-left text-xs">
+                                                <thead className="sticky top-0 bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                                                    <tr>
+                                                        <th className="px-4 py-2.5">Timestamp</th>
+                                                        <th className="px-3 py-2.5">User</th>
+                                                        <th className="px-3 py-2.5">Step</th>
+                                                        <th className="px-3 py-2.5">Field</th>
+                                                        <th className="px-3 py-2.5">Action</th>
+                                                        <th className="px-4 py-2.5">Details</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                                    {auditLogs.map((log) => (
+                                                        <tr key={log.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                                                            <td className="whitespace-nowrap px-4 py-2 text-slate-500 dark:text-slate-400">
+                                                                {log.created_at ?? '—'}
+                                                            </td>
+                                                            <td className="whitespace-nowrap px-3 py-2 font-semibold text-slate-800 dark:text-slate-200">
+                                                                {log.user_name}
+                                                            </td>
+                                                            <td className="px-3 py-2 text-slate-600 dark:text-slate-300">
+                                                                {log.step_title || 'Application & Location'}
+                                                            </td>
+                                                            <td className="px-3 py-2 font-medium text-slate-800 dark:text-slate-200">
+                                                                {log.field_label}
+                                                            </td>
+                                                            <td className="px-3 py-2">
+                                                                <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                                                    {log.action}
+                                                                </span>
+                                                            </td>
+                                                            <td className="max-w-xs truncate px-4 py-2 text-slate-600 dark:text-slate-300">
+                                                                {log.old_value && log.new_value
+                                                                    ? `${log.old_value} → ${log.new_value}`
+                                                                    : log.new_value || log.old_value || '—'}
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     )}
 
@@ -1327,20 +1665,14 @@ export default function ApplicationForm({
                                 Back
                             </Link>
 
-                            {!isReadOnlyView && (
+                            {!isEditing && !isReadOnlyView && (
                                 <button
                                     type="submit"
                                     disabled={processing}
                                     className="inline-flex h-10 items-center gap-2 rounded-2xl bg-forest-700 px-5 text-sm font-semibold text-brand-50 shadow-xs transition hover:bg-forest-600 disabled:opacity-50 dark:bg-emerald-600 dark:text-white dark:hover:bg-emerald-500"
                                 >
-                                    {isEditing ? <Save className="h-4 w-4" /> : <FileCheck2 className="h-4 w-4" />}
-                                    {processing
-                                        ? isEditing
-                                            ? 'Saving Changes...'
-                                            : 'Submitting Application...'
-                                        : isEditing
-                                          ? 'Update Application'
-                                          : 'Submit Application'}
+                                    <FileCheck2 className="h-4 w-4" />
+                                    {processing ? 'Submitting Application...' : 'Submit Application'}
                                 </button>
                             )}
                         </div>
@@ -1359,6 +1691,7 @@ function DynamicWizardFieldInput({
     selectedFile,
     removedExistingFile,
     readOnly = false,
+    audit,
     error,
     onChange,
     onFileChange,
@@ -1370,6 +1703,7 @@ function DynamicWizardFieldInput({
     selectedFile: File | null;
     removedExistingFile: boolean;
     readOnly?: boolean;
+    audit?: FieldAuditInfo;
     error?: string;
     onChange: (nextValue: unknown) => void;
     onFileChange: (file: File | null) => void;
@@ -1396,7 +1730,7 @@ function DynamicWizardFieldInput({
     if (field.field_type === 'textarea') {
         return (
             <div className="sm:col-span-2">
-                <Field label={field.label} required={field.is_required} error={error}>
+                <Field label={field.label} required={field.is_required} error={error} audit={audit}>
                     <textarea
                         rows={3}
                         value={typeof value === 'string' ? value : ''}
@@ -1417,7 +1751,7 @@ function DynamicWizardFieldInput({
 
     if (field.field_type === 'select') {
         return (
-            <Field label={field.label} required={field.is_required} error={error}>
+            <Field label={field.label} required={field.is_required} error={error} audit={audit}>
                 <select
                     value={typeof value === 'string' ? value : ''}
                     onChange={(e) => onChange(e.target.value)}
@@ -1457,6 +1791,7 @@ function DynamicWizardFieldInput({
                         {field.is_required && <span className="ml-0.5 text-rose-600">*</span>}
                     </span>
                 </label>
+                {audit && <FieldAuditBadge audit={audit} />}
                 {error && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{error}</p>}
             </div>
         );
@@ -1469,7 +1804,7 @@ function DynamicWizardFieldInput({
         const previewKind = activeFileName || activeFileUrl ? detectFileKind(activeFileName ?? activeFileUrl, activeMimeType) : 'other';
 
         return (
-            <Field label={field.label} required={field.is_required} error={error}>
+            <Field label={field.label} required={field.is_required} error={error} audit={audit}>
                 <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-300 bg-white px-3 py-2.5 dark:border-slate-700 dark:bg-slate-900">
                         {activeFileUrl && activeFileName && (
@@ -1552,7 +1887,7 @@ function DynamicWizardFieldInput({
     }
 
     return (
-        <Field label={field.label} required={field.is_required} error={error}>
+        <Field label={field.label} required={field.is_required} error={error} audit={audit}>
             <input
                 type={field.field_type}
                 value={value === null || value === undefined ? '' : String(value)}
@@ -1623,15 +1958,38 @@ function FormSection({
     );
 }
 
+function FieldAuditBadge({ audit }: { audit: FieldAuditInfo }) {
+    const verb =
+        audit.action === 'uploaded'
+            ? 'Uploaded'
+            : audit.action === 'removed'
+              ? 'Removed'
+              : audit.action === 'created'
+                ? 'Added'
+                : 'Updated';
+
+    return (
+        <p className="mt-1 flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+            <UserRound className="h-3 w-3 shrink-0 text-forest-700 dark:text-cyan-400" />
+            <span className="truncate">
+                {verb} by <span className="font-semibold text-slate-700 dark:text-slate-200">{audit.user_name}</span>
+                {audit.updated_at ? ` • ${audit.updated_at}` : ''}
+            </span>
+        </p>
+    );
+}
+
 function Field({
     label,
     required = false,
     error,
+    audit,
     children,
 }: {
     label: string;
     required?: boolean;
     error?: string;
+    audit?: FieldAuditInfo;
     children: ReactNode;
 }) {
     return (
@@ -1641,6 +1999,7 @@ function Field({
                 {required && <span className="ml-0.5 text-rose-600">*</span>}
             </label>
             {children}
+            {audit && <FieldAuditBadge audit={audit} />}
             {error && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{error}</p>}
         </div>
     );

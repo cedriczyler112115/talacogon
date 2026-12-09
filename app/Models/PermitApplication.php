@@ -103,6 +103,16 @@ class PermitApplication extends Model
     }
 
     /**
+     * Get chronological audit trail entries for this permit application.
+     */
+    public function audits(): HasMany
+    {
+        return $this->hasMany(PermitApplicationAudit::class, 'permit_application_id')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
+    }
+
+    /**
      * Compute and assign denormalized current wizard step columns for fast index queries.
      */
     public function applyResolvedStepAttributes(?LibPermitType $permitType = null): void

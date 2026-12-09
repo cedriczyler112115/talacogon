@@ -4,12 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\InteractsWithPermitApplicationForm;
 use App\Http\Requests\StorePermitApplicationRequest;
+use App\Http\Requests\UpdatePermitApplicationDetailsRequest;
 use App\Http\Requests\UpdatePermitApplicationRequest;
+use App\Http\Requests\UpdatePermitApplicationStepRequest;
 use App\Models\LibPermitStatus;
 use App\Models\LibPermitType;
 use App\Models\PermitApplication;
 use App\Models\PermitApplicationFile;
 use App\Models\PermitClient;
+use App\Models\PermitWizardStep;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -223,6 +226,8 @@ class FilingPermitController extends Controller
                 $request->user()?->id,
             );
 
+            $this->recordCreateAudits($application, $resolved, $request->user());
+
             return $application;
         });
 
@@ -237,7 +242,7 @@ class FilingPermitController extends Controller
      */
     public function edit(PermitApplication $permitApplication): Response
     {
-        $permitApplication->load(['client', 'files']);
+        $permitApplication->load(['client', 'creator:id,name', 'files.uploader:id,name', 'audits']);
         $permitApplication->setAttribute('wizard_data', $this->mergedWizardDataWithFiles($permitApplication));
         $stepInfo = $permitApplication->resolveCurrentStep();
 
@@ -245,6 +250,7 @@ class FilingPermitController extends Controller
             'client' => $permitApplication->client,
             'application' => $permitApplication,
             'currentStepInfo' => $stepInfo,
+            ...$this->auditTrailProps($permitApplication),
             ...$this->formLookupProps(),
         ]);
     }
@@ -255,10 +261,12 @@ class FilingPermitController extends Controller
     public function update(UpdatePermitApplicationRequest $request, PermitApplication $permitApplication): RedirectResponse
     {
         $permitApplication->loadMissing('files');
+        $beforeBase = $this->snapshotBaseFields($permitApplication);
+        $beforeWizard = $this->mergedWizardDataWithFiles($permitApplication);
         $attributes = Arr::except($request->validated(), ['wizard_data', 'wizard_files', 'wizard_removed_files']);
         $resolved = $this->resolveWizardDataAndFiles($request, $permitApplication);
 
-        DB::transaction(function () use ($permitApplication, $attributes, $resolved, $request): void {
+        DB::transaction(function () use ($permitApplication, $attributes, $resolved, $beforeBase, $beforeWizard, $request): void {
             $permitApplication->update([
                 ...$attributes,
                 'wizard_data' => $resolved['wizard_data'],
@@ -270,11 +278,84 @@ class FilingPermitController extends Controller
                 $resolved['removed_keys'],
                 $request->user()?->id,
             );
+
+            $this->recordUpdateAudits(
+                $permitApplication,
+                $beforeBase,
+                $beforeWizard,
+                $resolved,
+                $request->user(),
+            );
         });
 
         return redirect()
             ->route('permit.filing.index')
             ->with('success', "Permit application {$permitApplication->application_number} updated successfully.");
+    }
+
+    /**
+     * Update only the base application details, construction location, and geotagging.
+     */
+    public function updateDetails(
+        UpdatePermitApplicationDetailsRequest $request,
+        PermitApplication $permitApplication,
+    ): RedirectResponse {
+        $permitApplication->loadMissing('files');
+        $beforeBase = $this->snapshotBaseFields($permitApplication);
+        $attributes = Arr::except($request->validated(), ['wizard_data', 'wizard_files', 'wizard_removed_files']);
+
+        DB::transaction(function () use ($permitApplication, $attributes, $beforeBase, $request): void {
+            $permitApplication->update($attributes);
+
+            $this->recordUpdateAudits(
+                $permitApplication,
+                $beforeBase,
+                [],
+                ['wizard_data' => $permitApplication->wizard_data ?? [], 'uploaded_files' => [], 'removed_keys' => []],
+                $request->user(),
+            );
+        });
+
+        return back()->with('success', 'Application details, construction location & geotagging updated successfully.');
+    }
+
+    /**
+     * Save only a single wizard step and unlock the next step.
+     */
+    public function updateStep(
+        UpdatePermitApplicationStepRequest $request,
+        PermitApplication $permitApplication,
+        PermitWizardStep $step,
+    ): RedirectResponse {
+        $step->loadMissing('permitType');
+        abort_unless($step->permitType?->name === $permitApplication->permit_type, 404);
+
+        $permitApplication->loadMissing('files');
+        $beforeWizard = $this->mergedWizardDataWithFiles($permitApplication);
+        $resolved = $this->resolveSingleStepWizardDataAndFiles($request, $permitApplication, $step);
+
+        DB::transaction(function () use ($permitApplication, $step, $resolved, $beforeWizard, $request): void {
+            $permitApplication->update([
+                'wizard_data' => $resolved['wizard_data'],
+            ]);
+
+            $this->persistApplicationFiles(
+                $permitApplication,
+                $resolved['uploaded_files'],
+                $resolved['removed_keys'],
+                $request->user()?->id,
+            );
+
+            $this->recordStepUpdateAudits(
+                $permitApplication,
+                $step,
+                $beforeWizard,
+                $resolved,
+                $request->user(),
+            );
+        });
+
+        return back()->with('success', "Step \"{$step->title}\" saved successfully.");
     }
 
     /**
