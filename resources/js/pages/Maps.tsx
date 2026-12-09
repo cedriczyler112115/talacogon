@@ -33,7 +33,12 @@ import {
     Wand2,
     X,
 } from 'lucide-react';
-import { LibCategory } from './Dashboard';
+export interface LibCategory {
+    id: number;
+    name: string;
+    type: string;
+    description?: string;
+}
 
 export interface LibStatus {
     id: number;

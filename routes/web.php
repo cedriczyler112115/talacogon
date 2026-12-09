@@ -1,7 +1,12 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FilingPermitController;
 use App\Http\Controllers\GisLocationTagController;
 use App\Http\Controllers\GisMapLayerController;
+use App\Http\Controllers\PermitClientController;
+use App\Http\Controllers\PermitLibraryController;
+use App\Http\Controllers\PermitWizardController;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\GisLocationTag;
 use App\Models\GisMapLayer;
@@ -39,15 +44,9 @@ Route::post('/logout', function (Request $request) {
     return redirect()->route('login');
 })->middleware('auth')->name('logout');
 
-Route::get('/dashboard', function () {
-    return Inertia::render('Dashboard', [
-        'initialLayers' => GisMapLayer::orderBy('id', 'asc')->get(),
-        'initialLocationTags' => GisLocationTag::with('barangay')->orderBy('id', 'asc')->get(),
-        'categories' => LibCategory::orderBy('name', 'asc')->get(),
-        'statuses' => LibStatus::orderBy('name', 'asc')->get(),
-        'barangays' => LibBarangay::orderBy('name', 'asc')->get(),
-    ]);
-})->middleware('auth')->name('dashboard');
+Route::get('/dashboard', DashboardController::class)
+    ->middleware('auth')
+    ->name('dashboard');
 
 Route::get('/maps', function () {
     return Inertia::render('Maps', [
@@ -82,6 +81,25 @@ Route::middleware('auth')->group(function () {
     Route::get('/documents', function () {
         return Inertia::render('Documents/Index');
     })->name('documents.index');
+
+    Route::prefix('permit/register')->name('permit.')->group(function () {
+        Route::get('/', [PermitClientController::class, 'index'])->name('register');
+        Route::get('/create', [PermitClientController::class, 'create'])->name('register.create');
+        Route::post('/', [PermitClientController::class, 'store'])->name('register.store');
+        Route::get('/{permitClient}/edit', [PermitClientController::class, 'edit'])->name('register.edit');
+        Route::put('/{permitClient}', [PermitClientController::class, 'update'])->name('register.update');
+        Route::delete('/{permitClient}', [PermitClientController::class, 'destroy'])->name('register.destroy');
+    });
+
+    Route::prefix('permit/filing')->name('permit.filing.')->group(function () {
+        Route::get('/', [FilingPermitController::class, 'index'])->name('index');
+        Route::get('/apply/{permitClient}', [FilingPermitController::class, 'create'])->name('create');
+        Route::post('/apply/{permitClient}', [FilingPermitController::class, 'store'])->name('store');
+        Route::get('/applications/{permitApplication}', [FilingPermitController::class, 'show'])->name('show');
+        Route::get('/applications/{permitApplication}/edit', [FilingPermitController::class, 'edit'])->name('edit');
+        Route::put('/applications/{permitApplication}', [FilingPermitController::class, 'update'])->name('update');
+        Route::delete('/applications/{permitApplication}', [FilingPermitController::class, 'destroy'])->name('destroy');
+    });
 
     Route::get('/profile', function (Request $request) {
         return Inertia::render('Profile/Edit', [
@@ -130,6 +148,30 @@ Route::middleware('auth')->group(function () {
 
         return back()->with('success', 'Password updated successfully.');
     })->name('profile.password');
+
+    Route::prefix('libraries/permit-wizards')->name('libraries.permit-wizards.')->group(function () {
+        Route::get('/', [PermitWizardController::class, 'index'])->name('index');
+        Route::post('/{permitType}/steps', [PermitWizardController::class, 'storeStep'])->name('steps.store');
+        Route::put('/steps/{step}', [PermitWizardController::class, 'updateStep'])->name('steps.update');
+        Route::delete('/steps/{step}', [PermitWizardController::class, 'destroyStep'])->name('steps.destroy');
+        Route::post('/steps/{step}/fields', [PermitWizardController::class, 'storeField'])->name('fields.store');
+        Route::put('/fields/{field}', [PermitWizardController::class, 'updateField'])->name('fields.update');
+        Route::delete('/fields/{field}', [PermitWizardController::class, 'destroyField'])->name('fields.destroy');
+    });
+
+    Route::redirect('/libraries', '/libraries/permit-types')->name('libraries.redirect');
+    Route::redirect('/libraries/scope-of-works', '/libraries/scope-of-work');
+    Route::redirect('/libraries/occupancy-types', '/libraries/occupancy-type');
+
+    Route::prefix('libraries/{library}')
+        ->whereIn('library', ['permit-types', 'scope-of-work', 'occupancy-type', 'permit-statuses'])
+        ->name('libraries.')
+        ->group(function () {
+            Route::get('/', [PermitLibraryController::class, 'index'])->name('index');
+            Route::post('/', [PermitLibraryController::class, 'store'])->name('store');
+            Route::put('/{id}', [PermitLibraryController::class, 'update'])->name('update');
+            Route::delete('/{id}', [PermitLibraryController::class, 'destroy'])->name('destroy');
+        });
 
     Route::prefix('settings')->name('settings.')->group(function () {
         Route::get('/sidebar-menu', function (Request $request) {

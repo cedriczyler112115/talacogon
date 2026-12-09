@@ -45,6 +45,11 @@ class HandleInertiaRequests extends Middleware
                     'email' => $request->user()->email,
                 ] : null,
             ],
+            'flash' => [
+                'success' => fn (): mixed => $request->session()->get('success'),
+                'error' => fn (): mixed => $request->session()->get('error'),
+                'submitted_application_number' => fn (): mixed => $request->session()->get('submitted_application_number'),
+            ],
             'sidebarMenuItems' => SidebarMenuItem::query()
                 ->whereNull('parent_id')
                 ->where('is_active', true)

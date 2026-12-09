@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
         $this->call(LibBarangaySeeder::class);
         $this->call(GisMapLayerSeeder::class);
         $this->call(GisLocationTagSeeder::class);
+        $this->call(PermitLibrarySeeder::class);
 
         User::updateOrCreate(
             ['email' => 'engineering.admin@talacogon.gov.ph'],
