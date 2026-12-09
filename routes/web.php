@@ -100,6 +100,7 @@ Route::middleware('auth')->group(function () {
         Route::put('/{permitApplication}', [PermitTrackController::class, 'update'])->name('update');
         Route::put('/{permitApplication}/details', [PermitTrackController::class, 'updateDetails'])->name('details.update');
         Route::put('/{permitApplication}/steps/{step}', [PermitTrackController::class, 'updateStep'])->name('steps.update');
+        Route::put('/{permitApplication}/release', [PermitTrackController::class, 'release'])->name('release');
     });
 
     Route::prefix('permit/filing')->name('permit.filing.')->group(function () {
@@ -111,6 +112,7 @@ Route::middleware('auth')->group(function () {
         Route::put('/applications/{permitApplication}', [FilingPermitController::class, 'update'])->name('update');
         Route::put('/applications/{permitApplication}/details', [FilingPermitController::class, 'updateDetails'])->name('details.update');
         Route::put('/applications/{permitApplication}/steps/{step}', [FilingPermitController::class, 'updateStep'])->name('steps.update');
+        Route::put('/applications/{permitApplication}/release', [FilingPermitController::class, 'release'])->name('release');
         Route::delete('/applications/{permitApplication}', [FilingPermitController::class, 'destroy'])->name('destroy');
     });
 

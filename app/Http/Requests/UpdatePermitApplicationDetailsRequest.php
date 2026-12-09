@@ -28,6 +28,7 @@ class UpdatePermitApplicationDetailsRequest extends StorePermitApplicationReques
             'For Review',
             'Approved',
             'Rejected',
+            'Completed - Permit Released',
             ...$libraryStatuses,
             ...$stepNames,
         ]));
@@ -42,4 +43,3 @@ class UpdatePermitApplicationDetailsRequest extends StorePermitApplicationReques
         ];
     }
 }
-

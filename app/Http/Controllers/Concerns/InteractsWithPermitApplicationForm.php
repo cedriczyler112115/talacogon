@@ -736,4 +736,34 @@ trait InteractsWithPermitApplicationForm
 
         return $trimmed === '' ? null : $trimmed;
     }
+
+    /**
+     * Mark a permit application as Completed - Permit Released and record the status audit.
+     */
+    protected function releasePermitApplication(PermitApplication $permitApplication, ?User $user): void
+    {
+        $oldStatus = $permitApplication->status;
+        $newStatus = 'Completed - Permit Released';
+
+        if ($oldStatus === $newStatus) {
+            return;
+        }
+
+        $permitApplication->update([
+            'status' => $newStatus,
+        ]);
+
+        PermitApplicationAudit::query()->create([
+            'permit_application_id' => $permitApplication->id,
+            'user_id' => $user?->id,
+            'user_name' => $user?->name ?? 'System',
+            'step_id' => null,
+            'step_title' => 'Application & Location',
+            'field_key' => 'status',
+            'field_label' => 'Status',
+            'action' => 'updated',
+            'old_value' => $oldStatus,
+            'new_value' => $newStatus,
+        ]);
+    }
 }

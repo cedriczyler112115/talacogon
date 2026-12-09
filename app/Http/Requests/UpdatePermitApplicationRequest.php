@@ -28,6 +28,7 @@ class UpdatePermitApplicationRequest extends StorePermitApplicationRequest
             'For Review',
             'Approved',
             'Rejected',
+            'Completed - Permit Released',
             ...$libraryStatuses,
             ...$stepNames,
         ]));

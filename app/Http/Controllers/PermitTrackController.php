@@ -240,4 +240,29 @@ class PermitTrackController extends Controller
 
         return back()->with('success', "Step \"{$step->title}\" saved successfully.");
     }
+
+    /**
+     * Allow administrators to finish the workflow and mark the application as Completed - Permit Released.
+     */
+    public function release(Request $request, PermitApplication $permitApplication): RedirectResponse
+    {
+        abort_unless(
+            $request->user()?->isAdmin(),
+            403,
+            'Only administrators are allowed to release tracked permit applications.',
+        );
+
+        $permitApplication->loadMissing('files');
+        $stepInfo = $permitApplication->resolveCurrentStep();
+
+        if ($stepInfo['name'] !== '' && ! $stepInfo['completed']) {
+            return back()->with('error', 'Please complete and save all wizard steps before releasing the permit.');
+        }
+
+        DB::transaction(function () use ($permitApplication, $request): void {
+            $this->releasePermitApplication($permitApplication, $request->user());
+        });
+
+        return back()->with('success', "Permit {$permitApplication->application_number} marked as Completed - Permit Released.");
+    }
 }

@@ -359,6 +359,25 @@ class FilingPermitController extends Controller
     }
 
     /**
+     * Finish the permit workflow and mark the application as Completed - Permit Released.
+     */
+    public function release(Request $request, PermitApplication $permitApplication): RedirectResponse
+    {
+        $permitApplication->loadMissing('files');
+        $stepInfo = $permitApplication->resolveCurrentStep();
+
+        if ($stepInfo['name'] !== '' && ! $stepInfo['completed']) {
+            return back()->with('error', 'Please complete and save all wizard steps before releasing the permit.');
+        }
+
+        DB::transaction(function () use ($permitApplication, $request): void {
+            $this->releasePermitApplication($permitApplication, $request->user());
+        });
+
+        return back()->with('success', "Permit {$permitApplication->application_number} marked as Completed - Permit Released.");
+    }
+
+    /**
      * Delete a permit application and its stored files and redirect to Filing Permit.
      */
     public function destroy(PermitApplication $permitApplication): RedirectResponse

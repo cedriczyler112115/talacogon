@@ -221,6 +221,14 @@ class PermitAuditTrailTest extends TestCase
             ])
             ->assertSessionHasErrors(['wizard_data.clearance_number']);
 
+        // Releasing before steps are completed returns error
+        $this->actingAs($staff)
+            ->put("/permit/filing/applications/{$application->id}/release")
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->assertNotSame('Completed - Permit Released', $application->fresh()->status);
+
         // Save Step 1 succeeds without needing Step 2 yet, and advances current step to Step 2
         $this->actingAs($staff)
             ->put("/permit/filing/applications/{$application->id}/steps/{$step1->id}", [
@@ -273,5 +281,24 @@ class PermitAuditTrailTest extends TestCase
             ->assertRedirect();
 
         $this->assertSame('Admin Tracked Update', $application->fresh()->project_title);
+
+        // Non-admin cannot release from track endpoint
+        $this->actingAs($staff)
+            ->put("/permit/track/{$application->id}/release")
+            ->assertForbidden();
+
+        // Release permit updates status to Completed - Permit Released and records audit trail
+        $this->actingAs($staff)
+            ->put("/permit/filing/applications/{$application->id}/release")
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertSame('Completed - Permit Released', $application->fresh()->status);
+        $this->assertDatabaseHas('permit_application_audits', [
+            'permit_application_id' => $application->id,
+            'user_id' => $staff->id,
+            'field_key' => 'status',
+            'new_value' => 'Completed - Permit Released',
+        ]);
     }
 }
