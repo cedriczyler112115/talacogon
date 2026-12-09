@@ -4,7 +4,7 @@ import { Save, ShieldCheck } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
 type ProfileUser = {
-    id: number;
+    id: string;
     name: string;
     email: string;
     position?: string | null;
@@ -54,21 +54,21 @@ export default function Edit({ user }: Props) {
             <Head title="Profile Settings" />
 
             <div className="grid gap-4 xl:grid-cols-[0.9fr_1.1fr]">
-                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                     <div className="flex items-center gap-3">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-forest-800 text-brand-50">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-forest-800 text-brand-50 dark:bg-cyan-700 dark:text-white">
                             <ShieldCheck className="h-5 w-5" />
                         </div>
                         <div>
-                            <h2 className="text-lg font-semibold text-slate-950">Account overview</h2>
-                            <p className="text-sm text-slate-500">Edit your login details and password securely.</p>
+                            <h2 className="text-lg font-semibold text-slate-950 dark:text-slate-100">Account overview</h2>
+                            <p className="text-sm text-slate-500 dark:text-slate-400">Edit your login details and password securely.</p>
                         </div>
                     </div>
 
-                    <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-500">Current user</p>
-                        <p className="mt-1.5 text-sm font-semibold text-slate-950">{user.name}</p>
-                        <p className="mt-0.5 text-xs text-slate-600">{user.email}</p>
+                    <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/60">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-500 dark:text-slate-400">Current user</p>
+                        <p className="mt-1.5 text-sm font-semibold text-slate-950 dark:text-slate-100">{user.name}</p>
+                        <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">{user.email}</p>
                     </div>
 
                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -78,120 +78,120 @@ export default function Edit({ user }: Props) {
                             ['Office', profileForm.data.office || 'Engineering Office'],
                             ['Employee ID', profileForm.data.employee_id || 'Not set'],
                         ].map(([label, value]) => (
-                            <div key={label} className="rounded-2xl border border-slate-200 bg-white p-3">
-                                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">{label}</p>
-                                <p className="mt-1.5 text-xs font-semibold text-slate-950">{value}</p>
+                            <div key={label} className="rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-950/40">
+                                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">{label}</p>
+                                <p className="mt-1.5 text-xs font-semibold text-slate-950 dark:text-slate-100">{value}</p>
                             </div>
                         ))}
                     </div>
                 </section>
 
-                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <h2 className="text-lg font-semibold text-slate-950">Engineering department details</h2>
-                    <p className="mt-1 text-sm text-slate-500">Update your profile and the basic office information used by the engineering department.</p>
+                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                    <h2 className="text-lg font-semibold text-slate-950 dark:text-slate-100">Engineering department details</h2>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Update your profile and the basic office information used by the engineering department.</p>
 
                     <form onSubmit={submitProfile} className="mt-4 space-y-4">
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div>
-                                <label className="mb-1.5 block text-xs font-medium text-slate-700">Name</label>
+                                <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">Name</label>
                                 <input
                                     value={profileForm.data.name}
                                     onChange={(e) => profileForm.setData('name', e.target.value)}
-                                    className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-100"
+                                    className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:focus:border-cyan-500 dark:focus:ring-cyan-950/60"
                                 />
-                                {profileForm.errors.name && <p className="mt-1.5 text-xs text-red-600">{profileForm.errors.name}</p>}
+                                {profileForm.errors.name && <p className="mt-1.5 text-xs text-red-600 dark:text-rose-400">{profileForm.errors.name}</p>}
                             </div>
 
                             <div>
-                                <label className="mb-1.5 block text-xs font-medium text-slate-700">Position</label>
+                                <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">Position</label>
                                 <input
                                     value={profileForm.data.position}
                                     onChange={(e) => profileForm.setData('position', e.target.value)}
                                     placeholder="Engineer, Inspector, Technician"
-                                    className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-100"
+                                    className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-cyan-500 dark:focus:ring-cyan-950/60"
                                 />
                             </div>
                         </div>
 
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div>
-                                <label className="mb-1.5 block text-xs font-medium text-slate-700">Email</label>
+                                <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">Email</label>
                                 <input
                                     type="email"
                                     value={profileForm.data.email}
                                     onChange={(e) => profileForm.setData('email', e.target.value)}
-                                    className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-100"
+                                    className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:focus:border-cyan-500 dark:focus:ring-cyan-950/60"
                                 />
-                                {profileForm.errors.email && <p className="mt-1.5 text-xs text-red-600">{profileForm.errors.email}</p>}
+                                {profileForm.errors.email && <p className="mt-1.5 text-xs text-red-600 dark:text-rose-400">{profileForm.errors.email}</p>}
                             </div>
 
                             <div>
-                                <label className="mb-1.5 block text-xs font-medium text-slate-700">Contact number</label>
+                                <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">Contact number</label>
                                 <input
                                     value={profileForm.data.contact_number}
                                     onChange={(e) => profileForm.setData('contact_number', e.target.value)}
                                     placeholder="+63 9XX XXX XXXX"
-                                    className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-100"
+                                    className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-cyan-500 dark:focus:ring-cyan-950/60"
                                 />
                             </div>
                         </div>
 
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div>
-                                <label className="mb-1.5 block text-xs font-medium text-slate-700">Department</label>
+                                <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">Department</label>
                                 <input
                                     value={profileForm.data.department}
                                     onChange={(e) => profileForm.setData('department', e.target.value)}
-                                    className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-100"
+                                    className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:focus:border-cyan-500 dark:focus:ring-cyan-950/60"
                                 />
                             </div>
 
                             <div>
-                                <label className="mb-1.5 block text-xs font-medium text-slate-700">Office</label>
+                                <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">Office</label>
                                 <input
                                     value={profileForm.data.office}
                                     onChange={(e) => profileForm.setData('office', e.target.value)}
                                     placeholder="Engineering Office, 2nd Floor"
-                                    className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-100"
+                                    className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-cyan-500 dark:focus:ring-cyan-950/60"
                                 />
                             </div>
                         </div>
 
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div>
-                                <label className="mb-1.5 block text-xs font-medium text-slate-700">Employee ID</label>
+                                <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">Employee ID</label>
                                 <input
                                     value={profileForm.data.employee_id}
                                     onChange={(e) => profileForm.setData('employee_id', e.target.value)}
                                     placeholder="ENG-001"
-                                    className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-100"
+                                    className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-cyan-500 dark:focus:ring-cyan-950/60"
                                 />
                             </div>
 
                             <div>
-                                <label className="mb-1.5 block text-xs font-medium text-slate-700">Employment type</label>
+                                <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">Employment type</label>
                                 <input
                                     value={profileForm.data.employment_type}
                                     onChange={(e) => profileForm.setData('employment_type', e.target.value)}
                                     placeholder="Regular / Job Order / Contractual"
-                                    className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-100"
+                                    className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-cyan-500 dark:focus:ring-cyan-950/60"
                                 />
                             </div>
                         </div>
 
                         <div>
-                            <label className="mb-1.5 block text-xs font-medium text-slate-700">Location</label>
+                            <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">Location</label>
                             <input
                                 value={profileForm.data.location}
                                 onChange={(e) => profileForm.setData('location', e.target.value)}
-                                className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-100"
+                                className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:focus:border-cyan-500 dark:focus:ring-cyan-950/60"
                             />
                         </div>
 
                         <button
                             type="submit"
                             disabled={profileForm.processing}
-                            className="inline-flex h-10 items-center gap-2 rounded-2xl bg-forest-700 px-4 text-sm font-semibold text-brand-50 hover:bg-forest-600"
+                            className="inline-flex h-10 items-center gap-2 rounded-2xl bg-forest-700 px-4 text-sm font-semibold text-brand-50 hover:bg-forest-600 dark:bg-emerald-600 dark:text-white dark:hover:bg-emerald-500"
                         >
                             <Save className="h-4 w-4" />
                             {profileForm.processing ? 'Saving...' : 'Save changes'}
@@ -200,42 +200,42 @@ export default function Edit({ user }: Props) {
                 </section>
             </div>
 
-            <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <h2 className="text-lg font-semibold text-slate-950">Change password</h2>
-                <p className="mt-1 text-sm text-slate-500">
+            <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                <h2 className="text-lg font-semibold text-slate-950 dark:text-slate-100">Change password</h2>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                     Use your current password first, then enter the new password twice to confirm the change.
                 </p>
 
                 <form onSubmit={submitPassword} className="mt-4 grid gap-4 md:grid-cols-3">
                     <div>
-                        <label className="mb-1.5 block text-xs font-medium text-slate-700">Current password</label>
+                        <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">Current password</label>
                         <input
                             type="password"
                             value={passwordForm.data.current_password}
                             onChange={(e) => passwordForm.setData('current_password', e.target.value)}
-                            className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-100"
+                            className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:focus:border-cyan-500 dark:focus:ring-cyan-950/60"
                         />
-                        {passwordForm.errors.current_password && <p className="mt-1.5 text-xs text-red-600">{passwordForm.errors.current_password}</p>}
+                        {passwordForm.errors.current_password && <p className="mt-1.5 text-xs text-red-600 dark:text-rose-400">{passwordForm.errors.current_password}</p>}
                     </div>
 
                     <div>
-                        <label className="mb-1.5 block text-xs font-medium text-slate-700">New password</label>
+                        <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">New password</label>
                         <input
                             type="password"
                             value={passwordForm.data.password}
                             onChange={(e) => passwordForm.setData('password', e.target.value)}
-                            className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-100"
+                            className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:focus:border-cyan-500 dark:focus:ring-cyan-950/60"
                         />
-                        {passwordForm.errors.password && <p className="mt-1.5 text-xs text-red-600">{passwordForm.errors.password}</p>}
+                        {passwordForm.errors.password && <p className="mt-1.5 text-xs text-red-600 dark:text-rose-400">{passwordForm.errors.password}</p>}
                     </div>
 
                     <div>
-                        <label className="mb-1.5 block text-xs font-medium text-slate-700">Confirm password</label>
+                        <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">Confirm password</label>
                         <input
                             type="password"
                             value={passwordForm.data.password_confirmation}
                             onChange={(e) => passwordForm.setData('password_confirmation', e.target.value)}
-                            className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-100"
+                            className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 outline-none focus:border-forest-600 focus:ring-4 focus:ring-forest-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:focus:border-cyan-500 dark:focus:ring-cyan-950/60"
                         />
                     </div>
 
@@ -243,7 +243,7 @@ export default function Edit({ user }: Props) {
                         <button
                             type="submit"
                             disabled={passwordForm.processing}
-                            className="inline-flex h-10 items-center gap-2 rounded-2xl bg-slate-950 px-4 text-sm font-semibold text-white hover:bg-slate-800"
+                            className="inline-flex h-10 items-center gap-2 rounded-2xl bg-slate-950 px-4 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-cyan-600 dark:hover:bg-cyan-500"
                         >
                             <Save className="h-4 w-4" />
                             {passwordForm.processing ? 'Updating password...' : 'Update password'}

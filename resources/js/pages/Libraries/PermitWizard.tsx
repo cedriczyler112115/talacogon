@@ -15,8 +15,8 @@ import { FormEventHandler, ReactNode, useEffect, useMemo, useRef, useState } fro
 import { AppShell } from '@/components/app-shell';
 
 export type WizardFieldItem = {
-    id: number;
-    permit_wizard_step_id: number;
+    id: string;
+    permit_wizard_step_id: string;
     label: string;
     field_key: string;
     field_type: 'text' | 'textarea' | 'number' | 'date' | 'select' | 'checkbox' | 'email' | 'tel' | 'file';
@@ -27,8 +27,8 @@ export type WizardFieldItem = {
 };
 
 export type WizardStepItem = {
-    id: number;
-    lib_permit_type_id: number;
+    id: string;
+    lib_permit_type_id: string;
     title: string;
     description?: string | null;
     sort_order: number;
@@ -37,7 +37,7 @@ export type WizardStepItem = {
 };
 
 type PermitTypeWithWizard = {
-    id: number;
+    id: string;
     code?: string | null;
     name: string;
     is_active: boolean;
@@ -51,7 +51,7 @@ type FieldTypeOption = {
 
 type Props = {
     permitTypes: PermitTypeWithWizard[];
-    selectedPermitTypeId: number | null;
+    selectedPermitTypeId: string | null;
     fieldTypes: FieldTypeOption[];
 };
 
@@ -152,7 +152,7 @@ export default function PermitWizard({ permitTypes, selectedPermitTypeId, fieldT
         sort_order: 10,
     });
 
-    const selectPermitType = (permitTypeId: number) => {
+    const selectPermitType = (permitTypeId: string) => {
         router.get(
             '/libraries/permit-wizards',
             { permit_type_id: permitTypeId },

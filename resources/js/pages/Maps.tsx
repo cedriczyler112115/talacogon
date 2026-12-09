@@ -1161,7 +1161,7 @@ export default function Maps({
                                             const selectedB = barangays.find((b) => String(b.id) === e.target.value);
                                             setTagFormData({
                                                 ...tagFormData,
-                                                barangay_id: e.target.value ? Number(e.target.value) : null,
+                                                barangay_id: e.target.value || null,
                                                 barangay_name: selectedB ? selectedB.name : '',
                                             });
                                         }}

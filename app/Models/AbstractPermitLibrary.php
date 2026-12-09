@@ -3,10 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 
 abstract class AbstractPermitLibrary extends Model
 {
+    use HasUuids;
+
     /**
      * @var list<string>
      */

@@ -195,7 +195,7 @@ class PermitLibraryController extends Controller
     /**
      * Update an existing library item.
      */
-    public function update(StorePermitLibraryRequest $request, string $library, int $id): RedirectResponse
+    public function update(StorePermitLibraryRequest $request, string $library, string $id): RedirectResponse
     {
         $config = self::resolveConfig($library);
         $modelClass = $config['model'];
@@ -227,7 +227,7 @@ class PermitLibraryController extends Controller
     /**
      * Delete a library item.
      */
-    public function destroy(string $library, int $id): RedirectResponse
+    public function destroy(string $library, string $id): RedirectResponse
     {
         $config = self::resolveConfig($library);
         $modelClass = $config['model'];

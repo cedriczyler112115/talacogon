@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
 class PermitWizardField extends Model
 {
+    use HasUuids;
+
     /**
      * Supported dynamic field types.
      *
@@ -62,7 +65,7 @@ class PermitWizardField extends Model
     /**
      * Generate a unique snake_case field_key within the given step.
      */
-    public static function generateUniqueKey(int $stepId, string $label, ?int $ignoreId = null): string
+    public static function generateUniqueKey(string $stepId, string $label, ?string $ignoreId = null): string
     {
         $base = Str::snake(Str::ascii($label));
         $base = preg_replace('/[^a-z0-9_]+/', '_', $base ?? '') ?? '';

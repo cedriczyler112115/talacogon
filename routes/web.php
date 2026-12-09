@@ -203,7 +203,7 @@ Route::middleware('auth')->group(function () {
                 'editingItem' => $request->query('edit')
                     ? SidebarMenuItem::query()
                         ->with('children')
-                        ->find($request->integer('edit'))
+                        ->find(trim((string) $request->query('edit', '')))
                     : null,
                 'parentOptions' => SidebarMenuItem::query()
                     ->orderBy('sort_order')
@@ -213,7 +213,7 @@ Route::middleware('auth')->group(function () {
 
         Route::post('/sidebar-menu', function (Request $request) {
             $validated = $request->validate([
-                'parent_id' => ['nullable', 'integer', 'exists:sidebar_menu_items,id'],
+                'parent_id' => ['nullable', 'uuid', 'exists:sidebar_menu_items,id'],
                 'label' => ['required', 'string', 'max:255'],
                 'key' => ['nullable', 'string', 'max:255', 'unique:sidebar_menu_items,key'],
                 'href' => ['nullable', 'string', 'max:255', 'starts_with:/'],
@@ -241,7 +241,7 @@ Route::middleware('auth')->group(function () {
 
         Route::put('/sidebar-menu/{sidebarMenuItem}', function (Request $request, SidebarMenuItem $sidebarMenuItem) {
             $validated = $request->validate([
-                'parent_id' => ['nullable', 'integer', 'exists:sidebar_menu_items,id'],
+                'parent_id' => ['nullable', 'uuid', 'exists:sidebar_menu_items,id'],
                 'label' => ['required', 'string', 'max:255'],
                 'key' => ['nullable', 'string', 'max:255', Rule::unique('sidebar_menu_items', 'key')->ignore($sidebarMenuItem)],
                 'href' => ['nullable', 'string', 'max:255', 'starts_with:/'],

@@ -26,8 +26,8 @@ class PermitWizardController extends Controller
             ->orderBy('name')
             ->get();
 
-        $requestedTypeId = $request->integer('permit_type_id');
-        $selectedPermitTypeId = $permitTypes->contains('id', $requestedTypeId)
+        $requestedTypeId = trim((string) $request->query('permit_type_id', ''));
+        $selectedPermitTypeId = $requestedTypeId !== '' && $permitTypes->contains('id', $requestedTypeId)
             ? $requestedTypeId
             : ($permitTypes->first()?->id ?? null);
 
@@ -173,7 +173,7 @@ class PermitWizardController extends Controller
     /**
      * Refresh cached step tracking columns on existing applications after wizard changes.
      */
-    private function syncApplicationsForPermitType(int $permitTypeId): void
+    private function syncApplicationsForPermitType(string $permitTypeId): void
     {
         $permitType = LibPermitType::query()->find($permitTypeId);
 

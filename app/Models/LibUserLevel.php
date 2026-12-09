@@ -28,7 +28,7 @@ class LibUserLevel extends AbstractPermitLibrary
             'lib_user_level_sidebar_menu_item',
             'lib_user_level_id',
             'sidebar_menu_item_id',
-        )->withTimestamps();
+        )->using(LibUserLevelSidebarMenuItem::class)->withTimestamps();
     }
 
     /**

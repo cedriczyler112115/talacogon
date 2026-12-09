@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Carbon\CarbonInterface;
 use Database\Factories\PermitApplicationFactory;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 class PermitApplication extends Model
 {
     /** @use HasFactory<PermitApplicationFactory> */
-    use HasFactory;
+    use HasFactory, HasUuids;
 
     /**
      * @var list<string>

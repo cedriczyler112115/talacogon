@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SidebarMenuItem extends Model
 {
-    use HasFactory;
+    use HasFactory, HasUuids;
 
     protected $fillable = [
         'parent_id',
@@ -59,6 +60,6 @@ class SidebarMenuItem extends Model
             'lib_user_level_sidebar_menu_item',
             'sidebar_menu_item_id',
             'lib_user_level_id',
-        )->withTimestamps();
+        )->using(LibUserLevelSidebarMenuItem::class)->withTimestamps();
     }
 }

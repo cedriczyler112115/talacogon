@@ -30,7 +30,7 @@ class AccessLevelController extends Controller
                 'is_active' => $level->is_active,
                 'sidebar_menu_item_ids' => $level->sidebarMenuItems
                     ->pluck('id')
-                    ->map(fn ($id): int => (int) $id)
+                    ->map(fn ($id): string => (string) $id)
                     ->values()
                     ->all(),
             ])
@@ -58,7 +58,7 @@ class AccessLevelController extends Controller
     {
         $validated = $request->validate([
             'sidebar_menu_item_ids' => ['present', 'array'],
-            'sidebar_menu_item_ids.*' => ['integer', 'exists:sidebar_menu_items,id'],
+            'sidebar_menu_item_ids.*' => ['string', 'uuid', 'exists:sidebar_menu_items,id'],
         ]);
 
         $userLevel->sidebarMenuItems()->sync($validated['sidebar_menu_item_ids'] ?? []);

@@ -14,6 +14,7 @@ use App\Models\PermitWizardStep;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 trait InteractsWithPermitApplicationForm
 {
@@ -251,7 +252,7 @@ trait InteractsWithPermitApplicationForm
         PermitApplication $application,
         array $uploadedFiles,
         array $removedKeys,
-        ?int $uploadedBy,
+        ?string $uploadedBy,
     ): void {
         if ($removedKeys !== []) {
             $application->files()->whereIn('field_key', $removedKeys)->delete();
@@ -419,6 +420,10 @@ trait InteractsWithPermitApplicationForm
         }
 
         if ($rows !== []) {
+            $rows = array_map(
+                fn (array $row): array => ['id' => (string) Str::uuid7(), ...$row],
+                $rows,
+            );
             PermitApplicationAudit::query()->insert($rows);
         }
     }
@@ -552,6 +557,10 @@ trait InteractsWithPermitApplicationForm
         }
 
         if ($rows !== []) {
+            $rows = array_map(
+                fn (array $row): array => ['id' => (string) Str::uuid7(), ...$row],
+                $rows,
+            );
             PermitApplicationAudit::query()->insert($rows);
         }
     }
@@ -650,6 +659,10 @@ trait InteractsWithPermitApplicationForm
         }
 
         if ($rows !== []) {
+            $rows = array_map(
+                fn (array $row): array => ['id' => (string) Str::uuid7(), ...$row],
+                $rows,
+            );
             PermitApplicationAudit::query()->insert($rows);
         }
     }

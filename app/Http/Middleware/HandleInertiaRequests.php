@@ -44,7 +44,7 @@ class HandleInertiaRequests extends Middleware
         if ($userLevel !== null && DB::table('lib_user_level_sidebar_menu_item')->exists()) {
             $allowedMenuItemIds = $userLevel->sidebarMenuItems()
                 ->pluck('sidebar_menu_items.id')
-                ->map(fn ($id): int => (int) $id)
+                ->map(fn ($id): string => (string) $id)
                 ->all();
         }
 
@@ -78,8 +78,8 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * @param  array<int, int>|null  $allowedMenuItemIds
-     * @return array{id: int, label: string, href: ?string, icon: ?string, badge_text: ?string, badge_cls: ?string, children: array<int, mixed>}|null
+     * @param  array<int, string>|null  $allowedMenuItemIds
+     * @return array{id: string, label: string, href: ?string, icon: ?string, badge_text: ?string, badge_cls: ?string, children: array<int, mixed>}|null
      */
     private function mapSidebarMenuItem(SidebarMenuItem $item, ?array $allowedMenuItemIds = null): ?array
     {
