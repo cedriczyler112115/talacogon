@@ -1,23 +1,42 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { ArrowRight, CheckCircle2, MapPin, ShieldCheck, UserPlus, Wrench, X } from 'lucide-react';
+import {
+    ArrowRight,
+    CheckCircle2,
+    Eye,
+    EyeOff,
+    FileCheck2,
+    Lock,
+    Mail,
+    MapPin,
+    ShieldCheck,
+    UserPlus,
+    X,
+} from 'lucide-react';
 import { FormEventHandler, useState } from 'react';
 import { FlashToaster } from '@/components/flash-toaster';
 
-const highlights = [
-    'Engineering work orders, inspections, and project controls in one secure workspace',
-    'Built for municipal infrastructure, public works, and contractor coordination',
-    'Responsive and accessible for desktop, tablet, and mobile field use',
-];
-
-const metrics = [
-    { label: 'Projects Monitored', value: '128', detail: 'Active municipal and district records' },
-    { label: 'Documents Managed', value: '4.2k', detail: 'Plans, estimates, and compliance files' },
-    { label: 'Teams Connected', value: '36', detail: 'Engineers, inspectors, and support staff' },
+const portalHighlights = [
+    {
+        icon: FileCheck2,
+        title: 'Unified Permit Processing',
+        description: 'Manage building permits, clearances, and step-by-step approvals in one place.',
+    },
+    {
+        icon: MapPin,
+        title: 'Geotagged Construction Sites',
+        description: 'Pinpoint and inspect project locations across Talacogon barangays.',
+    },
+    {
+        icon: ShieldCheck,
+        title: 'Verified Audit Trail',
+        description: 'Every document upload and status update is logged with full accountability.',
+    },
 ];
 
 export default function Login() {
     const { flash } = usePage<{ flash?: { success?: string; error?: string } }>().props;
     const [registerModalOpen, setRegisterModalOpen] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
 
     const { data, setData, post, processing, errors } = useForm({
         email: '',
@@ -62,193 +81,159 @@ export default function Login() {
             <Head title="Login" />
             <FlashToaster />
 
-            <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(56,189,248,0.18),_transparent_32%),radial-gradient(circle_at_80%_20%,_rgba(251,191,36,0.14),_transparent_25%),linear-gradient(180deg,_#08111f_0%,_#0d1729_45%,_#f8fafc_100%)] text-slate-900">
-                <div className="mx-auto flex min-h-screen max-w-7xl flex-col px-4 py-4 lg:px-6">
-                    <header className="mb-4 flex items-center justify-between rounded-2xl border border-white/10 bg-slate-950/75 px-4 py-3 text-white shadow-2xl shadow-slate-950/30 backdrop-blur">
-                        <div className="flex items-center gap-3">
-                            <img
-                                src="/images/logo.png"
-                                alt="Municipality of Talacogon seal"
-                                className="h-10 w-10 object-contain"
-                            />
-                            <div>
-                                <p className="text-[10px] font-bold uppercase tracking-[0.26em] text-cyan-200/80">
-                                    Talacogon
-                                </p>
-                                <h1 className="text-[15px] font-black tracking-wide leading-tight text-white">
-                                    E-BUILD
-                                </h1>
-                                <p className="text-[10px] text-cyan-300 font-medium tracking-tight mt-0.5">
-                                    Electronic Building Unified Information &amp; Lifecycle Database
-                                </p>
-                            </div>
-                        </div>
+            <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-100 px-4 py-8 sm:px-6">
+                <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(16,185,129,0.14),_transparent_42%),radial-gradient(circle_at_bottom_right,_rgba(15,23,42,0.10),_transparent_45%)]" />
 
-                        <div className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-200 md:flex">
-                            <ShieldCheck className="h-3.5 w-3.5 text-cyan-300" />
-                            Secure government system
-                        </div>
-                    </header>
+                <div className="relative z-10 grid w-full max-w-4xl overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl shadow-slate-900/10 lg:grid-cols-[0.95fr_1.05fr]">
+                    {/* Left Brand Panel */}
+                    <section className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-forest-900 via-forest-800 to-slate-950 p-7 text-white sm:p-9">
+                        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(52,211,153,0.18),_transparent_45%)]" />
 
-                    <main className="grid flex-1 items-stretch gap-4 lg:grid-cols-[1.1fr_0.9fr]">
-                        <section className="relative overflow-hidden rounded-2xl border border-white/10 bg-slate-950 px-5 py-6 text-white shadow-2xl shadow-slate-950/30 lg:px-8 lg:py-8">
-                            <div className="absolute inset-0 bg-[linear-gradient(145deg,_rgba(14,165,233,0.12),_transparent_40%),radial-gradient(circle_at_bottom_right,_rgba(245,158,11,0.14),_transparent_28%)]" />
-                            <div className="relative z-10 flex h-full flex-col justify-between gap-6">
-                                <div className="max-w-2xl">
-                                    <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/10 px-3 py-1.5 text-xs font-medium text-cyan-100">
-                                        <Wrench className="h-3.5 w-3.5" />
-                                        Electronic Building Unified Information and Lifecycle Database
-                                    </div>
-
-                                    <h2 className="max-w-xl text-3xl font-extrabold tracking-tight text-balance sm:text-4xl text-cyan-100">
-                                        One Project. One Record. One Digital Journey.
-                                    </h2>
-
-                                    <p className="mt-4 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">
-                                        A professional workspace for the Municipality of Talacogon, Agusan Del Sur,
-                                        designed for project oversight, documents, inspections, estimates, and field
-                                        coordination.
+                        <div className="relative z-10">
+                            <div className="flex items-center gap-3.5">
+                                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 p-1.5 ring-1 ring-white/20 backdrop-blur">
+                                    <img
+                                        src="/images/logo.png"
+                                        alt="Municipality of Talacogon seal"
+                                        className="h-full w-full object-contain"
+                                    />
+                                </div>
+                                <div>
+                                    <p className="text-[10px] font-bold uppercase tracking-[0.26em] text-emerald-300">
+                                        Municipality of Talacogon
                                     </p>
-                                </div>
-
-                                <div className="grid gap-2.5 sm:grid-cols-3">
-                                    {metrics.map((metric) => (
-                                        <div key={metric.label} className="rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur">
-                                            <p className="text-2xl font-semibold text-white">{metric.value}</p>
-                                            <p className="mt-1 text-xs font-medium text-cyan-100">{metric.label}</p>
-                                            <p className="mt-1.5 text-[11px] leading-4 text-slate-400">{metric.detail}</p>
-                                        </div>
-                                    ))}
-                                </div>
-
-                                <div className="grid gap-2.5 rounded-2xl border border-white/10 bg-white/5 p-3 sm:grid-cols-3">
-                                    {highlights.map((item) => (
-                                        <div key={item} className="flex items-start gap-2.5 text-xs leading-5 text-slate-200">
-                                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
-                                            <span>{item}</span>
-                                        </div>
-                                    ))}
+                                    <h1 className="text-xl font-black tracking-wide text-white">E-BUILD</h1>
                                 </div>
                             </div>
-                        </section>
 
-                        <section className="flex items-center">
-                            <div className="w-full rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl shadow-slate-900/10 sm:p-6">
-                                <div className="mb-5">
-                                    <p className="text-xs font-semibold uppercase tracking-[0.24em] text-sky-700">
-                                        Secure Access
-                                    </p>
-                                    <h3 className="mt-2.5 text-2xl font-semibold tracking-tight text-slate-950">
-                                        Sign in to continue
-                                    </h3>
-                                    <p className="mt-2 text-xs leading-5 text-slate-600">
-                                        Access engineering plans, project controls, inspections, and municipal records
-                                        with your authorized account.
-                                    </p>
-                                </div>
+                            <p className="mt-5 text-sm font-medium leading-relaxed text-slate-200">
+                                Electronic Building Unified Information &amp; Lifecycle Database
+                            </p>
 
-                                {flash?.success && (
-                                    <div className="mb-4 flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
-                                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                                        <span>{flash.success}</span>
-                                    </div>
-                                )}
-
-                                <form onSubmit={submit} className="space-y-4">
-                                    <div>
-                                        <label htmlFor="email" className="mb-1.5 block text-xs font-medium text-slate-700">
-                                            Email address
-                                        </label>
-                                        <input
-                                            id="email"
-                                            type="email"
-                                            autoComplete="email"
-                                            placeholder="name@talacogon.gov.ph"
-                                            value={data.email}
-                                            onChange={(e) => setData('email', e.target.value)}
-                                            className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 outline-none transition focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-100"
-                                        />
-                                        {errors.email && <p className="mt-1.5 text-xs text-red-600">{errors.email}</p>}
-                                    </div>
-
-                                    <div>
-                                        <div className="mb-1.5 flex items-center justify-between gap-3">
-                                            <label htmlFor="password" className="block text-xs font-medium text-slate-700">
-                                                Password
-                                            </label>
-                                            <a href="#" className="text-xs font-medium text-sky-700 hover:text-sky-800">
-                                                Forgot password?
-                                            </a>
-                                        </div>
-                                        <input
-                                            id="password"
-                                            type="password"
-                                            autoComplete="current-password"
-                                            placeholder="Enter your password"
-                                            value={data.password}
-                                            onChange={(e) => setData('password', e.target.value)}
-                                            className="h-10 w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 outline-none transition focus:border-sky-500 focus:bg-white focus:ring-4 focus:ring-sky-100"
-                                        />
-                                        {errors.password && <p className="mt-1.5 text-xs text-red-600">{errors.password}</p>}
-                                    </div>
-
-                                    <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5">
-                                        <div className="flex items-start gap-2.5">
-                                            <MapPin className="mt-0.5 h-4.5 w-4.5 text-slate-500" />
+                            <div className="mt-7 space-y-4">
+                                {portalHighlights.map((item) => {
+                                    const Icon = item.icon;
+                                    return (
+                                        <div key={item.title} className="flex items-start gap-3">
+                                            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/10 text-emerald-300 ring-1 ring-white/15">
+                                                <Icon className="h-4 w-4" />
+                                            </div>
                                             <div>
-                                                <p className="text-xs font-semibold text-slate-900">Talacogon</p>
-                                                <p className="text-[11px] text-slate-600">E-BUILD System Portal (Electronic Building Unified Information and Lifecycle Database)</p>
+                                                <p className="text-xs font-semibold text-white">{item.title}</p>
+                                                <p className="mt-0.5 text-[11px] leading-relaxed text-slate-300">
+                                                    {item.description}
+                                                </p>
                                             </div>
                                         </div>
-                                        <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-                                            Verified environment
-                                        </span>
-                                    </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
 
-                                    <button
-                                        type="submit"
-                                        disabled={processing}
-                                        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-4 text-sm font-semibold text-white shadow-lg shadow-slate-950/20 transition hover:bg-slate-800 focus:outline-none focus:ring-4 focus:ring-slate-300"
-                                    >
-                                        {processing ? 'Signing in...' : 'Sign in to E-BUILD System'}
-                                        <ArrowRight className="h-3.5 w-3.5" />
-                                    </button>
+                        <div className="relative z-10 mt-8 border-t border-white/10 pt-4 text-[11px] text-slate-300">
+                            Office of the Building Official &bull; Agusan del Sur
+                        </div>
+                    </section>
 
+                    {/* Right Sign-In Panel */}
+                    <section className="flex flex-col justify-center p-7 sm:p-10">
+                        <div className="mb-6">
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200/80">
+                                <ShieldCheck className="h-3.5 w-3.5" />
+                                Authorized Portal
+                            </span>
+                            <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-950">
+                                Welcome back
+                            </h2>
+                            <p className="mt-1 text-xs text-slate-500">
+                                Sign in with your registered email and password to continue.
+                            </p>
+                        </div>
+
+                        {flash?.success && (
+                            <div className="mb-4 flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
+                                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                                <span>{flash.success}</span>
+                            </div>
+                        )}
+
+                        <form onSubmit={submit} className="space-y-4">
+                            <div>
+                                <label htmlFor="email" className="mb-1.5 block text-xs font-semibold text-slate-700">
+                                    Email Address
+                                </label>
+                                <div className="relative">
+                                    <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                                    <input
+                                        id="email"
+                                        type="email"
+                                        autoComplete="email"
+                                        placeholder="name@talacogon.gov.ph"
+                                        value={data.email}
+                                        onChange={(e) => setData('email', e.target.value)}
+                                        className="h-10.5 w-full rounded-xl border border-slate-200 bg-slate-50 pr-3.5 pl-10 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-forest-700 focus:bg-white focus:ring-4 focus:ring-emerald-100"
+                                    />
+                                </div>
+                                {errors.email && <p className="mt-1.5 text-xs font-medium text-rose-600">{errors.email}</p>}
+                            </div>
+
+                            <div>
+                                <label htmlFor="password" className="mb-1.5 block text-xs font-semibold text-slate-700">
+                                    Password
+                                </label>
+                                <div className="relative">
+                                    <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                                    <input
+                                        id="password"
+                                        type={showPassword ? 'text' : 'password'}
+                                        autoComplete="current-password"
+                                        placeholder="Enter your password"
+                                        value={data.password}
+                                        onChange={(e) => setData('password', e.target.value)}
+                                        className="h-10.5 w-full rounded-xl border border-slate-200 bg-slate-50 pr-10 pl-10 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-forest-700 focus:bg-white focus:ring-4 focus:ring-emerald-100"
+                                    />
                                     <button
                                         type="button"
-                                        onClick={() => {
-                                            registerForm.clearErrors();
-                                            setRegisterModalOpen(true);
-                                        }}
-                                        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-slate-200"
+                                        onClick={() => setShowPassword((prev) => !prev)}
+                                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                        className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-400 transition hover:text-slate-600"
                                     >
-                                        <UserPlus className="h-3.5 w-3.5" />
-                                        Registration
+                                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                                     </button>
-                                </form>
-
-                                <div className="mt-5 grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
-                                    <div>
-                                        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
-                                            Recommended roles
-                                        </p>
-                                        <p className="mt-1.5 text-xs leading-5 text-slate-700">
-                                            Engineering Manager, Project Engineer, Inspector, Procurement Officer, and
-                                            authorized staff.
-                                        </p>
-                                    </div>
-                                    <div>
-                                        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
-                                            Platform focus
-                                        </p>
-                                        <p className="mt-1.5 text-xs leading-5 text-slate-700">
-                                            Projects, plans, estimates, documents, inspections, and work orders.
-                                        </p>
-                                    </div>
                                 </div>
+                                {errors.password && (
+                                    <p className="mt-1.5 text-xs font-medium text-rose-600">{errors.password}</p>
+                                )}
                             </div>
-                        </section>
-                    </main>
+
+                            <button
+                                type="submit"
+                                disabled={processing}
+                                className="inline-flex h-10.5 w-full items-center justify-center gap-2 rounded-xl bg-forest-800 px-4 text-sm font-semibold text-white shadow-md shadow-forest-900/20 transition hover:bg-forest-700 focus:outline-none focus:ring-4 focus:ring-emerald-200 disabled:opacity-60"
+                            >
+                                {processing ? 'Signing in...' : 'Sign In'}
+                                <ArrowRight className="h-4 w-4" />
+                            </button>
+                        </form>
+
+                        <div className="my-5 flex items-center gap-3">
+                            <div className="h-px flex-1 bg-slate-200" />
+                            <span className="text-[11px] font-medium text-slate-400">New personnel?</span>
+                            <div className="h-px flex-1 bg-slate-200" />
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => {
+                                registerForm.clearErrors();
+                                setRegisterModalOpen(true);
+                            }}
+                            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-slate-100"
+                        >
+                            <UserPlus className="h-3.5 w-3.5 text-forest-700" />
+                            Registration
+                        </button>
+                    </section>
                 </div>
             </div>
             {registerModalOpen && (
