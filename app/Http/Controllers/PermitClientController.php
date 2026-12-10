@@ -27,6 +27,7 @@ class PermitClientController extends Controller
             : 10;
 
         $clients = PermitClient::query()
+            ->withCount('applications')
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $subQuery) use ($search): void {
                     $like = "%{$search}%";
@@ -131,6 +132,12 @@ class PermitClientController extends Controller
      */
     public function destroy(PermitClient $permitClient): RedirectResponse
     {
+        if ($permitClient->applications()->exists()) {
+            return redirect()
+                ->route('permit.register')
+                ->with('error', 'Cannot delete this client because they have existing permit application entries.');
+        }
+
         $this->deleteStoredPhoto($permitClient->profile_photo_path);
         $permitClient->delete();
 

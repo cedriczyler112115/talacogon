@@ -40,6 +40,7 @@ export type PermitClientRecord = {
     province: string;
     zip_code: string;
     contact_number: string;
+    applications_count?: number;
     created_at: string;
 };
 
@@ -350,9 +351,18 @@ export default function RegisterClient({ clients, filters }: Props) {
                                                         </Link>
                                                         <button
                                                             type="button"
+                                                            disabled={(client.applications_count ?? 0) > 0}
                                                             onClick={() => setDeletingClient(client)}
-                                                            className="inline-flex h-8 items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-2.5 text-xs font-medium text-rose-700 transition hover:bg-rose-100 dark:border-rose-900/70 dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-900/60"
-                                                            title="Delete client"
+                                                            className={`inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-medium transition ${
+                                                                (client.applications_count ?? 0) > 0
+                                                                    ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-500'
+                                                                    : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-900/70 dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-900/60'
+                                                            }`}
+                                                            title={
+                                                                (client.applications_count ?? 0) > 0
+                                                                    ? 'Cannot delete client with existing permit application(s)'
+                                                                    : 'Delete client'
+                                                            }
                                                         >
                                                             <Trash2 className="h-3.5 w-3.5" />
                                                             Delete

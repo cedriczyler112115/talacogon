@@ -15,7 +15,6 @@ import {
     MapPin,
     Pencil,
     Search,
-    Trash2,
     UserCheck,
     X,
 } from 'lucide-react';
@@ -133,9 +132,7 @@ export default function FilingPermit({ clients, applications, statusColors = {},
     const [appSearch, setAppSearch] = useState(filters.app_search ?? '');
     const [viewingApplication, setViewingApplication] = useState<PermitApplicationRow | null>(null);
     const [loadingDetails, setLoadingDetails] = useState(false);
-    const [deletingApplication, setDeletingApplication] = useState<PermitApplicationRow | null>(null);
     const [previewFile, setPreviewFile] = useState<FilePreviewPayload | null>(null);
-    const [isDeleting, setIsDeleting] = useState(false);
 
     const openViewModal = async (application: PermitApplicationRow) => {
         setViewingApplication(application);
@@ -243,21 +240,6 @@ export default function FilingPermit({ clients, applications, statusColors = {},
 
     const handleAppPerPageChange = (nextPerPage: number) => {
         navigateWithApplicationFilters(appSearch, nextPerPage);
-    };
-
-    const handleDeleteApplicationConfirm = () => {
-        if (!deletingApplication) {
-            return;
-        }
-
-        setIsDeleting(true);
-        router.delete(`/permit/filing/applications/${deletingApplication.id}`, {
-            preserveScroll: true,
-            onFinish: () => {
-                setIsDeleting(false);
-                setDeletingApplication(null);
-            },
-        });
     };
 
     const clientNumericLinks = clients.links.filter(
@@ -509,25 +491,14 @@ export default function FilingPermit({ clients, applications, statusColors = {},
                                                                     View
                                                                 </Link>
                                                                 {canModifyRow && (
-                                                                    <>
-                                                                        <Link
-                                                                            href={`/permit/filing/applications/${application.id}/edit`}
-                                                                            className="inline-flex h-8 items-center gap-1 rounded-xl border border-forest-200 bg-forest-50 px-2.5 text-xs font-medium text-forest-800 transition hover:bg-forest-100 dark:border-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-300 dark:hover:bg-cyan-900/60"
-                                                                            title="Edit application"
-                                                                        >
-                                                                            <Pencil className="h-3.5 w-3.5" />
-                                                                            Edit
-                                                                        </Link>
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() => setDeletingApplication(application)}
-                                                                            className="inline-flex h-8 items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-2.5 text-xs font-medium text-rose-700 transition hover:bg-rose-100 dark:border-rose-900/70 dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-900/60"
-                                                                            title="Delete application"
-                                                                        >
-                                                                            <Trash2 className="h-3.5 w-3.5" />
-                                                                            Delete
-                                                                        </button>
-                                                                    </>
+                                                                    <Link
+                                                                        href={`/permit/filing/applications/${application.id}/edit`}
+                                                                        className="inline-flex h-8 items-center gap-1 rounded-xl border border-forest-200 bg-forest-50 px-2.5 text-xs font-medium text-forest-800 transition hover:bg-forest-100 dark:border-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-300 dark:hover:bg-cyan-900/60"
+                                                                        title="Edit application"
+                                                                    >
+                                                                        <Pencil className="h-3.5 w-3.5" />
+                                                                        Edit
+                                                                    </Link>
                                                                 )}
                                                             </div>
                                                         );
@@ -957,42 +928,6 @@ export default function FilingPermit({ clients, applications, statusColors = {},
                                 <Pencil className="h-3.5 w-3.5" />
                                 Edit Application
                             </Link>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Delete Permit Application Confirmation Modal */}
-            {deletingApplication && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
-                    <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
-                        <h3 className="text-base font-semibold text-slate-950 dark:text-slate-100">Delete Permit Application</h3>
-                        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-                            Are you sure you want to delete application{' '}
-                            <span className="font-mono font-semibold text-slate-950 dark:text-white">
-                                {deletingApplication.application_number}
-                            </span>
-                            ? This action cannot be undone.
-                        </p>
-
-                        <div className="mt-5 flex items-center justify-end gap-2">
-                            <button
-                                type="button"
-                                disabled={isDeleting}
-                                onClick={() => setDeletingApplication(null)}
-                                className="inline-flex h-9 items-center rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                type="button"
-                                disabled={isDeleting}
-                                onClick={handleDeleteApplicationConfirm}
-                                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
-                            >
-                                <Trash2 className="h-3.5 w-3.5" />
-                                {isDeleting ? 'Deleting...' : 'Delete'}
-                            </button>
                         </div>
                     </div>
                 </div>

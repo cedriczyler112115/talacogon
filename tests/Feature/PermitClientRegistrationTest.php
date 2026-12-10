@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\LibBarangay;
+use App\Models\PermitApplication;
 use App\Models\PermitClient;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -266,5 +267,37 @@ class PermitClientRegistrationTest extends TestCase
         $this->actingAs($user)
             ->put("/permit/register/{$client->id}", [])
             ->assertSessionHasErrors($expectedErrors);
+    }
+
+    public function test_client_with_permit_applications_cannot_be_deleted(): void
+    {
+        $user = User::factory()->create();
+        $clientWithApp = PermitClient::factory()->create();
+        $clientWithoutApp = PermitClient::factory()->create();
+
+        PermitApplication::factory()->create([
+            'permit_client_id' => $clientWithApp->id,
+        ]);
+
+        $this->actingAs($user)
+            ->get('/permit/register')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('clients.data.0.applications_count', fn ($count) => is_int($count))
+            );
+
+        $this->actingAs($user)
+            ->delete("/permit/register/{$clientWithApp->id}")
+            ->assertRedirect(route('permit.register'))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('permit_clients', ['id' => $clientWithApp->id]);
+
+        $this->actingAs($user)
+            ->delete("/permit/register/{$clientWithoutApp->id}")
+            ->assertRedirect(route('permit.register'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('permit_clients', ['id' => $clientWithoutApp->id]);
     }
 }
